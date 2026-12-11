@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../data/ready_queue.dart';
 import '../data/scheduler.dart';
 import '../data/simulation_snapshot.dart';
 import '../models/process_model.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/gradient_button.dart';
+import '../widgets/interactive_gantt.dart';
 import '../widgets/top_bar.dart';
 
 class SimulateScreen extends StatefulWidget {
@@ -16,6 +20,7 @@ class SimulateScreen extends StatefulWidget {
   final ValueChanged<int> onTimeChanged;
   final VoidCallback onToggleTheme;
   final bool isDark;
+  final bool isActive;
 
   const SimulateScreen({
     super.key,
@@ -26,6 +31,7 @@ class SimulateScreen extends StatefulWidget {
     required this.onTimeChanged,
     required this.onToggleTheme,
     required this.isDark,
+    this.isActive = true,
   });
 
   @override
@@ -36,6 +42,69 @@ class _SimulateScreenState extends State<SimulateScreen> {
   SchedulingAlgorithm algorithm = SchedulingAlgorithm.fcfs;
   int quantum = 2;
   SchedulingResult? get result => widget.result;
+  Timer? _timer;
+  double _speed = 1;
+  bool get _playing => _timer != null;
+
+  void _cancelPlayback() {
+    _timer?.cancel();
+    _timer = null;
+  }
+
+  void _pause() {
+    if (_playing) setState(_cancelPlayback);
+  }
+
+  void _seek(int time) {
+    _pause();
+    widget.onTimeChanged(time);
+  }
+
+  void _startPlayback() {
+    final schedule = result;
+    if (schedule == null || schedule.totalTime == 0 || !widget.isActive) return;
+    _cancelPlayback();
+    var next = widget.snapshot.time;
+    if (next >= schedule.totalTime) {
+      next = 0;
+      widget.onTimeChanged(0);
+    }
+    setState(() {
+      _timer = Timer.periodic(
+        Duration(milliseconds: (500 / _speed).round()),
+        (timer) {
+          if (!mounted || !widget.isActive || !identical(result, schedule)) {
+            timer.cancel();
+            if (mounted) _pause();
+            return;
+          }
+          next++;
+          widget.onTimeChanged(next);
+          if (next >= schedule.totalTime) _pause();
+        },
+      );
+    });
+  }
+
+  void _changeSpeed(double speed) {
+    final wasPlaying = _playing;
+    setState(() => _speed = speed);
+    if (wasPlaying) _startPlayback();
+  }
+
+  @override
+  void didUpdateWidget(covariant SimulateScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.isActive || !identical(oldWidget.result, result)) {
+      _cancelPlayback();
+    }
+  }
+
+  @override
+  void dispose() {
+    _cancelPlayback();
+    super.dispose();
+  }
 
   String get algorithmLabel {
     switch (algorithm) {
@@ -78,6 +147,7 @@ class _SimulateScreenState extends State<SimulateScreen> {
 
   void _runSimulation() {
     if (widget.processes.isEmpty) return;
+    _pause();
 
     try {
       final calculated = Scheduler.run(
@@ -329,7 +399,37 @@ class _SimulateScreenState extends State<SimulateScreen> {
                   _EmptySimulation(processCount: widget.processes.length),
                 ] else ...[
                   const SizedBox(height: 20),
-                  _SimulationClock(snapshot: widget.snapshot, onTimeChanged: widget.onTimeChanged),
+                  _SimulationClock(
+                    snapshot: widget.snapshot,
+                    readyIds: readyQueue(widget.snapshot, result!, algorithm),
+                    playing: _playing,
+                    speed: _speed,
+                    onPlay: _startPlayback,
+                    onPause: _pause,
+                    onSpeedChanged: _changeSpeed,
+                    onTimeChanged: _seek,
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'Execution timeline',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Watch the CPU timeline grow. Select a block for details.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  InteractiveGantt(
+                    key: ObjectKey(result!),
+                    result: result!,
+                    time: widget.snapshot.time,
+                    onInspect: _pause,
+                  ),
                   const SizedBox(height: 26),
                   Row(
                     children: [
@@ -408,22 +508,6 @@ class _SimulateScreenState extends State<SimulateScreen> {
                     },
                   ),
                   const SizedBox(height: 26),
-                  Text(
-                    'Execution timeline',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'The Gantt chart shows CPU activity from time 0 to completion.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  _GanttCard(result: result!),
-                  const SizedBox(height: 26),
                   Row(
                     children: [
                       Expanded(
@@ -494,20 +578,7 @@ class _SimulateScreenState extends State<SimulateScreen> {
     );
   }
 
-  Color _colorFor(String id) {
-    final colors = <Color>[
-      AppTheme.primary,
-      const Color(0xFF0EA5E9),
-      const Color(0xFFF97316),
-      const Color(0xFFEC4899),
-      const Color(0xFF6366F1),
-      const Color(0xFF22C55E),
-    ];
-
-    final match = RegExp(r'\d+').firstMatch(id);
-    final number = int.tryParse(match?.group(0) ?? '') ?? 1;
-    return colors[((number - 1) % colors.length + colors.length) % colors.length];
-  }
+  Color _colorFor(String id) => processTimelineColor(id);
 }
 
 class _ResultMetric extends StatelessWidget {
@@ -582,171 +653,6 @@ class _ResultMetric extends StatelessWidget {
   }
 }
 
-class _GanttCard extends StatelessWidget {
-  final SchedulingResult result;
-
-  const _GanttCard({required this.result});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    if (result.segments.isEmpty) {
-      return const GlassCard(child: Text('No scheduling timeline available.'));
-    }
-
-    return GlassCard(
-      padding: const EdgeInsets.all(18),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: result.segments.map((segment) {
-                final duration = segment.end - segment.start;
-                final width = (duration * 38.0).clamp(100.0, 220.0).toDouble();
-                final idle = segment.processId == Scheduler.idleProcessId;
-                final color = idle
-                    ? theme.colorScheme.onSurfaceVariant
-                    : _segmentColor(segment.processId);
-
-                return Padding(
-                  padding: const EdgeInsets.only(right: 5),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: width,
-                        height: 62,
-                        decoration: BoxDecoration(
-                          color: color.withValues(alpha: idle ? 0.06 : 0.10),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: color.withValues(alpha: idle ? 0.26 : 0.55),
-                          ),
-                        ),
-                        child: Center(
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                idle ? Icons.pause_rounded : Icons.memory_rounded,
-                                size: 16,
-                                color: color,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                segment.processId,
-                                style: TextStyle(
-                                  color: color,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 7),
-                      SizedBox(
-                        width: width,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              '${segment.start}',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                            Text(
-                              '${segment.end} ms',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 13),
-            Row(
-              children: [
-                _LegendDot(
-                  color: theme.colorScheme.onSurfaceVariant,
-                  label: 'Idle',
-                ),
-                const SizedBox(width: 16),
-                Text(
-                  'Busy ${result.busyTime} ms',
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Text(
-                  'Total ${result.totalTime} ms',
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Color _segmentColor(String id) {
-    final colors = <Color>[
-      AppTheme.primary,
-      const Color(0xFF0EA5E9),
-      const Color(0xFFF97316),
-      const Color(0xFFEC4899),
-      const Color(0xFF6366F1),
-      const Color(0xFF22C55E),
-    ];
-    final match = RegExp(r'\d+').firstMatch(id);
-    final number = int.tryParse(match?.group(0) ?? '') ?? 1;
-    return colors[((number - 1) % colors.length + colors.length) % colors.length];
-  }
-}
-
-class _LegendDot extends StatelessWidget {
-  final Color color;
-  final String label;
-
-  const _LegendDot({required this.color, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 7,
-          height: 7,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 6),
-        Text(
-          label,
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class _EmptySimulation extends StatelessWidget {
   final int processCount;
 
@@ -799,32 +705,54 @@ class _EmptySimulation extends StatelessWidget {
 }
 
 
-/// Manual clock for Phase 2. Playback and progressive Gantt rendering follow
-/// in Phase 3; the existing full schedule remains visible below this card.
+/// Playback controls use the shared clock; the scheduler remains immutable.
 class _SimulationClock extends StatelessWidget {
   final SimulationSnapshot snapshot;
+  final List<String> readyIds;
+  final bool playing;
+  final double speed;
+  final VoidCallback onPlay;
+  final VoidCallback onPause;
+  final ValueChanged<double> onSpeedChanged;
   final ValueChanged<int> onTimeChanged;
 
-  const _SimulationClock({required this.snapshot, required this.onTimeChanged});
+  const _SimulationClock({
+    required this.snapshot,
+    required this.readyIds,
+    required this.playing,
+    required this.speed,
+    required this.onPlay,
+    required this.onPause,
+    required this.onSpeedChanged,
+    required this.onTimeChanged,
+  });
 
   @override
   Widget build(BuildContext context) {
     final time = snapshot.time;
     final total = snapshot.totalTime;
-    final ready = snapshot.processes.where((p) => p.status == ProcessStatus.ready);
     final completed = snapshot.processes.where((p) => p.status == ProcessStatus.completed);
-    final readyIds = ready.map((p) => p.id).join(', ');
     final completedIds = completed.map((p) => p.id).join(', ');
-    final running = snapshot.runningId;
-    final cpu = snapshot.isFinished ? 'Finished' : (running ?? 'Idle');
+    ProcessModel? running;
+    for (final process in snapshot.processes) {
+      if (process.status == ProcessStatus.running) {
+        running = process;
+        break;
+      }
+    }
+    final cpu = snapshot.isFinished ? 'Finished' : (running?.id ?? 'Idle');
+    final theme = Theme.of(context);
     return GlassCard(
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Simulation clock', style: Theme.of(context).textTheme.titleMedium),
+          Text('Simulation clock', style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
-          Text('Time: $time / $total ms · CPU: $cpu'),
+          Text('Time: $time / $total ms · CPU: $cpu',
+              key: const ValueKey('simulation-clock')),
+          if (running != null)
+            Text('${running.name} · Remaining burst: ${running.remainingTime} ms'),
           const SizedBox(height: 8),
           if (total > 0)
             Slider(
@@ -839,17 +767,38 @@ class _SimulationClock extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              OutlinedButton(onPressed: time > 0 ? () => onTimeChanged(0) : null, child: const Text('Reset clock')),
+              FilledButton.icon(
+                key: const ValueKey('playback-toggle'),
+                onPressed: total == 0 ? null : (playing ? onPause : onPlay),
+                icon: Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
+                label: Text(playing ? 'Pause' : (time == 0 ? 'Play' : (time == total ? 'Replay' : 'Resume'))),
+              ),
+              OutlinedButton(onPressed: time > 0 || playing ? () => onTimeChanged(0) : null, child: const Text('Reset clock')),
               OutlinedButton(onPressed: time > 0 ? () => onTimeChanged(time - 1) : null, child: const Text('Previous ms')),
               FilledButton.tonal(onPressed: time < total ? () => onTimeChanged(time + 1) : null, child: const Text('Next ms')),
               OutlinedButton(onPressed: time < total ? () => onTimeChanged(total) : null, child: const Text('Finish')),
             ],
           ),
           const SizedBox(height: 12),
-          Text('Ready processes (${ready.length}): ${readyIds.isEmpty ? '—' : readyIds}'),
+          Text('Playback speed', style: theme.textTheme.labelLarge),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final rate in <double>[0.5, 1, 2, 4])
+                ChoiceChip(
+                  label: Text('${rate == 0.5 ? '0.5' : rate.toInt()}×'),
+                  selected: speed == rate,
+                  onSelected: (_) => onSpeedChanged(rate),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text('Ready queue (${readyIds.length}): ${readyIds.isEmpty ? '—' : readyIds.join(' → ')}'),
           Text('Completed processes (${completed.length}): ${completedIds.isEmpty ? '—' : completedIds}'),
           const SizedBox(height: 6),
-          Text('View Processes for remaining burst and completion times at this clock position. Ready IDs are shown in process-list order, not dispatch order. I/O blocking is not modeled.', style: Theme.of(context).textTheme.bodySmall),
+          Text('1× advances 1 simulated ms every 500 real ms. The ready queue shows current dispatch order; future arrivals may change non-preemptive selections. I/O blocking is not modeled.', style: theme.textTheme.bodySmall),
         ],
       ),
     );

@@ -156,6 +156,7 @@ class _AppShellState extends State<AppShell> {
       ),
       SimulateScreen(
         key: ValueKey(processRevision),
+        isActive: selectedIndex == 2,
         processes: processes,
         onResultChanged: _storeSimulationResult,
         snapshot: snapshot,
@@ -196,11 +197,15 @@ class _AppShellState extends State<AppShell> {
                               children: [
                                 _BrandMark(),
                                 SizedBox(width: 10),
-                                Text(
-                                  'Schedulr',
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w800,
+                                Flexible(
+                                  child: Text(
+                                    'Schedulr',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w800,
+                                    ),
                                   ),
                                 ),
                               ],
