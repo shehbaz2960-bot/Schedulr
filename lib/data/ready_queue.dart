@@ -5,11 +5,16 @@ import 'simulation_snapshot.dart';
 /// Ordering of processes eligible at this clock instant. The running process
 /// is excluded. Round Robin's next dispatch order is recovered from the
 /// immutable schedule (new arrivals join behind already queued jobs).
+/// Multilevel policies use the exact queue trace recorded by the scheduler.
 List<String> readyQueue(
   SimulationSnapshot snapshot,
   SchedulingResult result,
   SchedulingAlgorithm algorithm,
 ) {
+  if (algorithm == SchedulingAlgorithm.multilevelQueue ||
+      algorithm == SchedulingAlgorithm.multilevelFeedbackQueue) {
+    return result.readyQueueByTime[snapshot.time] ?? const <String>[];
+  }
   final ready = snapshot.processes
       .where((process) => process.status == ProcessStatus.ready)
       .toList();
@@ -29,7 +34,11 @@ List<String> readyQueue(
     final comparison = switch (algorithm) {
       SchedulingAlgorithm.fcfs => 0,
       SchedulingAlgorithm.sjf => a.burstTime.compareTo(b.burstTime),
-      SchedulingAlgorithm.priority => a.priority.compareTo(b.priority),
+      SchedulingAlgorithm.priority || SchedulingAlgorithm.preemptivePriority =>
+        a.priority.compareTo(b.priority),
+      SchedulingAlgorithm.srtf =>
+        (a.remainingTime ?? a.burstTime).compareTo(b.remainingTime ?? b.burstTime),
+      SchedulingAlgorithm.multilevelQueue || SchedulingAlgorithm.multilevelFeedbackQueue => 0,
       SchedulingAlgorithm.roundRobin =>
         (nextDispatch[a.id] ?? result.totalTime)
             .compareTo(nextDispatch[b.id] ?? result.totalTime),

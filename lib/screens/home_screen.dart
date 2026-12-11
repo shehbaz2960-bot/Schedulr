@@ -172,7 +172,7 @@ class HomeScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 5),
                           Text(
-                            'Run FCFS, SJF, Priority, or Round Robin using your current process list.',
+                            'Run any of eight scheduling algorithms using your current process list.',
                             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                   color: Theme.of(context)
                                       .colorScheme

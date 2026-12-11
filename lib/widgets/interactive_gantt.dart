@@ -128,7 +128,8 @@ class _InteractiveGanttState extends State<InteractiveGantt> {
             const Text('No timeline available.')
           else
             SizedBox(
-              height: 116,
+              // Reserve space for the bar, two bounded label rows and scrollbar.
+              height: 124,
               child: Scrollbar(
                 controller: _scroll,
                 thumbVisibility: true,
@@ -197,23 +198,38 @@ class _InteractiveGanttState extends State<InteractiveGantt> {
                                   ),
                                 ),
                                 const SizedBox(height: 4),
-                                Row(
-                                  children: [
-                                    Expanded(child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      alignment: Alignment.centerLeft,
-                                      child: Text('${segment.start}', style: theme.textTheme.labelSmall),
-                                    )),
-                                    const SizedBox(width: 3),
-                                    Expanded(child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      alignment: Alignment.centerRight,
-                                      child: Text('${segment.end}', style: theme.textTheme.labelSmall),
-                                    )),
-                                  ],
+                                SizedBox(
+                                  height: 20,
+                                  child: Row(
+                                    children: [
+                                      Expanded(child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerLeft,
+                                        child: Text('${segment.start}', style: theme.textTheme.labelSmall),
+                                      )),
+                                      const SizedBox(width: 3),
+                                      Expanded(child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerRight,
+                                        child: Text('${segment.end}', style: theme.textTheme.labelSmall),
+                                      )),
+                                    ],
+                                  ),
                                 ),
                                 if (active)
-                                  Text('Active', style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.bold)),
+                                  SizedBox(
+                                    height: 20,
+                                    width: double.infinity,
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: Text('Active',
+                                        maxLines: 1,
+                                        softWrap: false,
+                                        style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.bold),
+                                      ),
+                                    ),
+                                  ),
                               ],
                             ),
                           ),

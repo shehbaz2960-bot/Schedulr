@@ -2,7 +2,10 @@ import 'dart:collection';
 
 import '../models/process_model.dart';
 
-enum SchedulingAlgorithm { fcfs, sjf, priority, roundRobin }
+enum SchedulingAlgorithm {
+  fcfs, sjf, priority, roundRobin, srtf, preemptivePriority,
+  multilevelQueue, multilevelFeedbackQueue,
+}
 
 class GanttSegment {
   final String processId;
@@ -37,6 +40,10 @@ class SchedulingResult {
   final int idleTime;
   final int totalTime;
 
+  // Exact ready-queue order at each busy tick for multilevel policies.
+  // Idle and completed instants have no queued processes.
+  final Map<int, List<String>> readyQueueByTime;
+
   const SchedulingResult({
     required this.segments,
     required this.metrics,
@@ -46,6 +53,7 @@ class SchedulingResult {
     this.busyTime = 0,
     this.idleTime = 0,
     this.totalTime = 0,
+    this.readyQueueByTime = const {},
   });
 }
 
@@ -87,6 +95,7 @@ class Scheduler {
     final processes = List<ProcessModel>.of(input)..sort(byArrival);
     final segments = <GanttSegment>[];
     final completion = <String, int>{};
+    final queueTrace = <int, List<String>>{};
     var time = 0;
 
     void addSegment(String processId, int start, int end) {
@@ -142,6 +151,84 @@ class Scheduler {
           completion[process.id] = time;
         } else {
           ready.addLast(process);
+        }
+      }
+    } else if (algorithm == SchedulingAlgorithm.srtf ||
+        algorithm == SchedulingAlgorithm.preemptivePriority) {
+      final remaining = <String, int>{
+        for (final process in processes) process.id: process.burstTime,
+      };
+      while (completion.length < processes.length) {
+        final ready = processes.where((p) =>
+            p.arrivalTime <= time && remaining[p.id]! > 0).toList();
+        if (ready.isEmpty) {
+          advanceIdle(processes.firstWhere((p) => remaining[p.id]! > 0).arrivalTime);
+          continue;
+        }
+        ready.sort((a, b) {
+          final comparison = algorithm == SchedulingAlgorithm.srtf
+              ? remaining[a.id]!.compareTo(remaining[b.id]!)
+              : a.priority.compareTo(b.priority);
+          return comparison != 0 ? comparison : byArrival(a, b);
+        });
+        final process = ready.first;
+        addSegment(process.id, time, time + 1);
+        time++;
+        remaining[process.id] = remaining[process.id]! - 1;
+        if (remaining[process.id] == 0) completion[process.id] = time;
+      }
+    } else if (algorithm == SchedulingAlgorithm.multilevelQueue ||
+        algorithm == SchedulingAlgorithm.multilevelFeedbackQueue) {
+      final feedback = algorithm == SchedulingAlgorithm.multilevelFeedbackQueue;
+      final queues = List.generate(feedback ? 3 : 2, (_) => Queue<ProcessModel>());
+      final remaining = <String, int>{
+        for (final process in processes) process.id: process.burstTime,
+      };
+      // CPU units consumed in the current queue. A higher-queue interruption
+      // preserves both the interrupted job's position and its unused quantum.
+      final used = <String, int>{};
+      var next = 0;
+      void admitArrivals() {
+        while (next < processes.length && processes[next].arrivalTime <= time) {
+          final process = processes[next++];
+          final level = feedback || process.priority <= 2 ? 0 : 1;
+          queues[level].addLast(process);
+          used[process.id] = 0;
+        }
+      }
+
+      while (completion.length < processes.length) {
+        admitArrivals();
+        final level = queues.indexWhere((queue) => queue.isNotEmpty);
+        if (level == -1) {
+          advanceIdle(processes[next].arrivalTime);
+          continue;
+        }
+        final queue = queues[level];
+        final process = queue.first;
+        queueTrace[time] = List<String>.unmodifiable([
+          for (final q in queues)
+            for (final p in q)
+              if (p.id != process.id) p.id,
+        ]);
+        addSegment(process.id, time, time + 1);
+        time++;
+        remaining[process.id] = remaining[process.id]! - 1;
+        used[process.id] = used[process.id]! + 1;
+        // Boundary arrivals precede a rotated RR job or a demoted job.
+        admitArrivals();
+        if (remaining[process.id] == 0) {
+          queue.removeFirst();
+          completion[process.id] = time;
+          continue;
+        }
+        final int? slice = feedback
+            ? (level == 0 ? 2 : level == 1 ? 4 : null)
+            : (level == 0 ? quantum : null);
+        if (slice != null && used[process.id]! >= slice) {
+          queue.removeFirst();
+          queues[feedback ? level + 1 : level].addLast(process);
+          used[process.id] = 0;
         }
       }
     } else {
@@ -200,6 +287,7 @@ class Scheduler {
       busyTime: busyTime,
       idleTime: idleTime,
       totalTime: time,
+      readyQueueByTime: Map.unmodifiable(queueTrace),
     );
   }
 
@@ -208,7 +296,8 @@ class Scheduler {
     SchedulingAlgorithm algorithm,
     int quantum,
   ) {
-    if (algorithm == SchedulingAlgorithm.roundRobin && quantum < 1) {
+    if ((algorithm == SchedulingAlgorithm.roundRobin ||
+        algorithm == SchedulingAlgorithm.multilevelQueue) && quantum < 1) {
       throw ArgumentError('Round Robin quantum must be at least 1.');
     }
     if (input.length > maxProcesses) {

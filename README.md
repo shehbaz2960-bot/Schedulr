@@ -5,7 +5,7 @@ A Flutter technical simulator for single-CPU scheduling. Manage processes, choos
 ## Existing features
 
 - Dashboard and process management (add, edit, delete, search and filter).
-- FCFS, non-preemptive SJF, non-preemptive priority (lower number is higher priority), and Round Robin (quantum 1–6 ms in the UI).
+- Eight algorithms: FCFS, SJF, non-preemptive Priority, Round Robin, SRTF, Preemptive Priority, Multilevel Queue (MLQ), and Multilevel Feedback Queue (MLFQ).
 - CPU busy/idle timeline and per-process metrics.
 - Responsive navigation and light/dark themes.
 
@@ -44,9 +44,10 @@ For Android, connect a device or start an emulator, then run `flutter run -d <de
 - `docs/PHASE_1.md` – scheduling conventions, limits, and verification checklist
 - `docs/PHASE_2.md` – dynamic states, clock conventions and browser checks
 - `docs/PHASE_3.md` – playback behavior, timeline design and verification checklist
+- `docs/PHASE_4.md` – advanced algorithm policies and manual verification checklist
 
 ## Development status
 
-Phases 0–2: the user reported that analyzer, automated tests, manual checks, and the final sequential-numbering behavior passed. Phase 3 is implemented on top of the verified Phase 2 Sequential project. Seven additional test cases cover queue ordering, playback, and the interactive Gantt chart (56 expected total, based on the previous count of 49). Flutter is unavailable in the editing environment, so Phase 3 has not yet been compiled or tested. Run the local verification commands before proceeding to Phase 4.
+Phases 0–3: user confirmed all functionality works after the Phase 3 responsive fix. Phase 4 adds four advanced scheduling algorithms and regression tests. Flutter is not installed in the editing environment, so local analysis, test execution, and browser verification are still required. No dependency versions changed.
 
 For simultaneous arrivals, input/list order breaks ties. SJF and Priority are non-preemptive; Round Robin places new arrivals at the slice boundary before requeuing the unfinished job. The timeline starts at zero and includes idle time. Context-switch cost is zero. Educational workload limits: up to 200 processes, arrival 0–10000, burst 1–2000, priority 1–10000, combined burst at most 2000 ms. See `docs/PHASE_1.md`.

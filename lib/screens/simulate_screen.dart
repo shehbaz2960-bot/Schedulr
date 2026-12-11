@@ -116,6 +116,14 @@ class _SimulateScreenState extends State<SimulateScreen> {
         return 'Priority Scheduling';
       case SchedulingAlgorithm.roundRobin:
         return 'Round Robin';
+      case SchedulingAlgorithm.srtf:
+        return 'Shortest Remaining Time First';
+      case SchedulingAlgorithm.preemptivePriority:
+        return 'Preemptive Priority';
+      case SchedulingAlgorithm.multilevelQueue:
+        return 'Multilevel Queue';
+      case SchedulingAlgorithm.multilevelFeedbackQueue:
+        return 'Multilevel Feedback Queue';
     }
   }
 
@@ -129,6 +137,14 @@ class _SimulateScreenState extends State<SimulateScreen> {
         return 'Priority';
       case SchedulingAlgorithm.roundRobin:
         return 'Round Robin';
+      case SchedulingAlgorithm.srtf:
+        return 'SRTF';
+      case SchedulingAlgorithm.preemptivePriority:
+        return 'P-Priority';
+      case SchedulingAlgorithm.multilevelQueue:
+        return 'MLQ';
+      case SchedulingAlgorithm.multilevelFeedbackQueue:
+        return 'MLFQ';
     }
   }
 
@@ -142,6 +158,14 @@ class _SimulateScreenState extends State<SimulateScreen> {
         return 'Non-preemptive: the lowest priority number runs first.';
       case SchedulingAlgorithm.roundRobin:
         return 'Preemptive: processes share CPU time using a fixed time quantum.';
+      case SchedulingAlgorithm.srtf:
+        return 'Preemptive: the process with the shortest remaining CPU burst runs. Ties use arrival and list order.';
+      case SchedulingAlgorithm.preemptivePriority:
+        return 'Preemptive: a lower priority number can interrupt the running process. Ties use arrival and list order.';
+      case SchedulingAlgorithm.multilevelQueue:
+        return 'Fixed queues: priorities 1–2 use Round Robin; priorities 3+ use FCFS. High queue preempts low queue.';
+      case SchedulingAlgorithm.multilevelFeedbackQueue:
+        return 'All jobs start in Q0 (2 ms RR), then demote to Q1 (4 ms RR), then Q2 (FCFS). Higher queues preempt lower queues; no aging or boosts.';
     }
   }
 
@@ -171,7 +195,8 @@ class _SimulateScreenState extends State<SimulateScreen> {
 
   void _changeQuantum(double value) {
     setState(() => quantum = value.round());
-    if (result != null && algorithm == SchedulingAlgorithm.roundRobin) {
+    if (result != null && (algorithm == SchedulingAlgorithm.roundRobin ||
+        algorithm == SchedulingAlgorithm.multilevelQueue)) {
       _runSimulation();
     }
   }
@@ -276,12 +301,29 @@ class _SimulateScreenState extends State<SimulateScreen> {
                                 value: SchedulingAlgorithm.roundRobin,
                                 child: Text('Round Robin'),
                               ),
+                              DropdownMenuItem(
+                                value: SchedulingAlgorithm.srtf,
+                                child: Text('SRTF · Shortest Remaining Time', overflow: TextOverflow.ellipsis),
+                              ),
+                              DropdownMenuItem(
+                                value: SchedulingAlgorithm.preemptivePriority,
+                                child: Text('Preemptive Priority', overflow: TextOverflow.ellipsis),
+                              ),
+                              DropdownMenuItem(
+                                value: SchedulingAlgorithm.multilevelQueue,
+                                child: Text('MLQ · Multilevel Queue', overflow: TextOverflow.ellipsis),
+                              ),
+                              DropdownMenuItem(
+                                value: SchedulingAlgorithm.multilevelFeedbackQueue,
+                                child: Text('MLFQ · Multilevel Feedback Queue', overflow: TextOverflow.ellipsis),
+                              ),
                             ],
                             onChanged: (value) {
                               if (value != null) _changeAlgorithm(value);
                             },
                           ),
-                          if (algorithm == SchedulingAlgorithm.roundRobin) ...[
+                          if (algorithm == SchedulingAlgorithm.roundRobin ||
+                              algorithm == SchedulingAlgorithm.multilevelQueue) ...[
                             const SizedBox(height: 15),
                             Row(
                               children: [
@@ -798,7 +840,7 @@ class _SimulationClock extends StatelessWidget {
           Text('Ready queue (${readyIds.length}): ${readyIds.isEmpty ? '—' : readyIds.join(' → ')}'),
           Text('Completed processes (${completed.length}): ${completedIds.isEmpty ? '—' : completedIds}'),
           const SizedBox(height: 6),
-          Text('1× advances 1 simulated ms every 500 real ms. The ready queue shows current dispatch order; future arrivals may change non-preemptive selections. I/O blocking is not modeled.', style: theme.textTheme.bodySmall),
+          Text('1× advances 1 simulated ms every 500 real ms. The ready queue shows current dispatch order; future arrivals may change dispatch order. I/O blocking is not modeled.', style: theme.textTheme.bodySmall),
         ],
       ),
     );
