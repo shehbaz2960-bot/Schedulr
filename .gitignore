@@ -51,3 +51,11 @@ app.*.map.json
 /lib_old/
 /pubspec/
 /New ZIP.zip
+
+# Backend secrets / local dependencies (future phases)
+.env
+.env.*
+!.env.example
+**/node_modules/
+*.pem
+*.key

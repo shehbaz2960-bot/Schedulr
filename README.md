@@ -26,7 +26,7 @@ flutter devices
 flutter run -d chrome
 ```
 
-For Android, connect a device or start an emulator, then run `flutter run -d <device-id>` using the ID reported by `flutter devices`. Android builds need the locally configured Android SDK and Java 17-compatible tooling. Flutter regenerates machine-specific files as needed. No backend or database is required.
+For Android, connect a device or start an emulator, then run `flutter run -d <device-id>` using the ID reported by `flutter devices`. Android builds need the locally configured Android SDK and Java 17-compatible tooling. Flutter regenerates machine-specific files as needed. No backend or database is required to launch the Flutter app in Phase 6. A standalone MySQL schema is now included for the upcoming full-stack integration.
 
 ## Structure
 
@@ -50,8 +50,12 @@ For Android, connect a device or start an emulator, then run `flutter run -d <de
 - `docs/PHASE_4.md` – advanced algorithm policies and manual verification checklist
 - `docs/PHASE_5.md` – comparison conventions, expected metrics and verification checklist
 
+## Database (Phase 6)
+
+See `database/README.md` for setup, `database/migrations/001_initial_schema.sql` for the schema, `database/tests/01_smoke_test.sql` for verification and `docs/PHASE_6.md` for the ERD and API contract. The Flutter app is not connected to the database yet.
+
 ## Development status
 
-Phases 0–4: user confirmed working after responsive fixes. Phase 5 introduces a separate comparison dashboard and 12 new tests. Flutter is not installed in the editing environment, so local analysis, test execution, and browser verification are still required. No dependency versions changed.
+Phases 0–5: user confirmed working. Phase 6 adds the MySQL database foundation, setup instructions, ERD, and a transaction-based smoke test. The Flutter app and its tests are unchanged (111 expected tests). MySQL and Flutter are unavailable in the editing environment, so database import and regression checks require local verification. No dependency versions changed.
 
 For simultaneous arrivals, input/list order breaks ties. SJF and Priority are non-preemptive; Round Robin places new arrivals at the slice boundary before requeuing the unfinished job. The timeline starts at zero and includes idle time. Context-switch cost is zero. Educational workload limits: up to 200 processes, arrival 0–10000, burst 1–2000, priority 1–10000, combined burst at most 2000 ms. See `docs/PHASE_1.md`.
