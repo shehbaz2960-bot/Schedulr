@@ -6,6 +6,7 @@ import '../data/simulation_snapshot.dart';
 import '../models/process_model.dart';
 import '../theme/app_theme.dart';
 import 'add_process_screen.dart';
+import 'comparison_screen.dart';
 import 'home_screen.dart';
 import 'processes_screen.dart';
 import 'simulate_screen.dart';
@@ -42,6 +43,8 @@ class _AppShellState extends State<AppShell> {
   void _selectPage(int index) {
     setState(() => selectedIndex = index);
   }
+
+  void _selectNavigation(int index) => _selectPage(index == 3 ? 4 : index);
 
   // Process labels are scenario-local and follow insertion order.
   void _renumberProcesses() {
@@ -171,12 +174,18 @@ class _AppShellState extends State<AppShell> {
         onToggleTheme: widget.onToggleTheme,
         isDark: _isDark,
       ),
+      ComparisonScreen(
+        key: ValueKey('comparison-$processRevision'),
+        processes: processes,
+        onToggleTheme: widget.onToggleTheme,
+        isDark: _isDark,
+      ),
     ];
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final useRail = constraints.maxWidth >= 980;
-        final navIndex = selectedIndex == 3 ? 1 : selectedIndex;
+        final navIndex = selectedIndex == 3 ? 1 : selectedIndex == 4 ? 3 : selectedIndex;
 
         final extended = constraints.maxWidth >= 1260;
         return Scaffold(
@@ -186,7 +195,7 @@ class _AppShellState extends State<AppShell> {
                   extended: extended,
                   minExtendedWidth: 210,
                   selectedIndex: navIndex,
-                  onDestinationSelected: _selectPage,
+                  onDestinationSelected: _selectNavigation,
                   groupAlignment: -0.72,
                   leading: Padding(
                     padding: const EdgeInsets.only(top: 18, bottom: 20),
@@ -229,6 +238,11 @@ class _AppShellState extends State<AppShell> {
                       selectedIcon: Icon(Icons.play_circle_fill_rounded),
                       label: Text('Simulation'),
                     ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.analytics_outlined),
+                      selectedIcon: Icon(Icons.analytics_rounded),
+                      label: Text('Compare'),
+                    ),
                   ],
                 ),
                 if (useRail) VerticalDivider(
@@ -247,7 +261,7 @@ class _AppShellState extends State<AppShell> {
             ),
           bottomNavigationBar: useRail ? null : NavigationBar(
             selectedIndex: navIndex,
-            onDestinationSelected: _selectPage,
+            onDestinationSelected: _selectNavigation,
             destinations: const [
               NavigationDestination(
                 icon: Icon(Icons.grid_view_outlined),
@@ -263,6 +277,11 @@ class _AppShellState extends State<AppShell> {
                 icon: Icon(Icons.play_circle_outline_rounded),
                 selectedIcon: Icon(Icons.play_circle_fill_rounded),
                 label: 'Simulate',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.analytics_outlined),
+                selectedIcon: Icon(Icons.analytics_rounded),
+                label: 'Compare',
               ),
             ],
           ),

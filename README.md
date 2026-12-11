@@ -8,6 +8,7 @@ A Flutter technical simulator for single-CPU scheduling. Manage processes, choos
 - Eight algorithms: FCFS, SJF, non-preemptive Priority, Round Robin, SRTF, Preemptive Priority, Multilevel Queue (MLQ), and Multilevel Feedback Queue (MLFQ).
 - CPU busy/idle timeline and per-process metrics.
 - Responsive navigation and light/dark themes.
+- Side-by-side algorithm comparison: six metrics, metric charts, tied-best indicators, and individual Gantt charts.
 
 Process data and theme selection are in memory. Process states are derived from the calculated schedule at a shared simulation clock. Phase 3 adds automatic playback, speed control, a dispatch-ordered ready queue, and a proportional interactive timeline; full-schedule metrics remain visible.
 
@@ -32,6 +33,8 @@ For Android, connect a device or start an emulator, then run `flutter run -d <de
 - `lib/main.dart` – app entry and theme state
 - `lib/screens/app_shell.dart` – navigation, process list and latest result
 - `lib/screens/` – dashboard, process manager, add form and simulator
+- `lib/data/algorithm_comparison.dart` – independent comparison and derived response, throughput and context-switch metrics
+- `lib/screens/comparison_screen.dart` – comparison dashboard
 - `lib/data/scheduler.dart` – scheduling algorithms and metrics
 - `lib/data/ready_queue.dart` – current ready-queue dispatch ordering
 - `lib/widgets/interactive_gantt.dart` – live/full Gantt timeline and interval inspection
@@ -45,9 +48,10 @@ For Android, connect a device or start an emulator, then run `flutter run -d <de
 - `docs/PHASE_2.md` – dynamic states, clock conventions and browser checks
 - `docs/PHASE_3.md` – playback behavior, timeline design and verification checklist
 - `docs/PHASE_4.md` – advanced algorithm policies and manual verification checklist
+- `docs/PHASE_5.md` – comparison conventions, expected metrics and verification checklist
 
 ## Development status
 
-Phases 0–3: user confirmed all functionality works after the Phase 3 responsive fix. Phase 4 adds four advanced scheduling algorithms and regression tests. Flutter is not installed in the editing environment, so local analysis, test execution, and browser verification are still required. No dependency versions changed.
+Phases 0–4: user confirmed working after responsive fixes. Phase 5 introduces a separate comparison dashboard and 12 new tests. Flutter is not installed in the editing environment, so local analysis, test execution, and browser verification are still required. No dependency versions changed.
 
 For simultaneous arrivals, input/list order breaks ties. SJF and Priority are non-preemptive; Round Robin places new arrivals at the slice boundary before requeuing the unfinished job. The timeline starts at zero and includes idle time. Context-switch cost is zero. Educational workload limits: up to 200 processes, arrival 0–10000, burst 1–2000, priority 1–10000, combined burst at most 2000 ms. See `docs/PHASE_1.md`.
