@@ -30,9 +30,11 @@ class _CloudGateState extends State<CloudGate> {
     _subscription = widget.client.auth.onAuthStateChange.listen((event) {
       if (mounted) setState(() => _session = event.session);
     }, onError: (Object error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Authentication connection interrupted. Try again.')),
       );
+      }
     });
   }
 
