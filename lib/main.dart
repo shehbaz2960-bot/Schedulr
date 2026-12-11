@@ -1,14 +1,36 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'cloud/cloud_gate.dart';
 
 import 'screens/app_shell.dart';
 import 'theme/app_theme.dart';
 
-void main() {
-  runApp(const ProcessManagerApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  const url = String.fromEnvironment('SUPABASE_URL');
+  const key = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
+  // Offline regression mode is intentional when neither value is supplied.
+  if (url.isEmpty && key.isEmpty) {
+    runApp(const ProcessManagerApp());
+    return;
+  }
+  try {
+    if (!Uri.parse(url).isScheme('https') || !key.startsWith('sb_publishable_')) {
+      throw StateError('Provide a Supabase HTTPS URL and publishable key.');
+    }
+    await Supabase.initialize(url: url, publishableKey: key);
+    runApp(ProcessManagerApp(client: Supabase.instance.client));
+  } catch (_) {
+    runApp(const MaterialApp(home: Scaffold(body: Center(child: Padding(
+      padding: EdgeInsets.all(24), child: Text('Supabase initialization failed. Check your project URL, publishable key and internet connection.'),
+    )))));
+  }
 }
 
 class ProcessManagerApp extends StatefulWidget {
-  const ProcessManagerApp({super.key});
+  final SupabaseClient? client;
+  const ProcessManagerApp({super.key, this.client});
 
   @override
   State<ProcessManagerApp> createState() => _ProcessManagerAppState();
@@ -33,7 +55,11 @@ class _ProcessManagerAppState extends State<ProcessManagerApp> {
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: _themeMode,
-      home: AppShell(
+      home: widget.client != null ? CloudGate(
+        client: widget.client!,
+        themeMode: _themeMode,
+        onToggleTheme: _toggleTheme,
+      ) : AppShell(
         themeMode: _themeMode,
         onToggleTheme: _toggleTheme,
       ),

@@ -2,6 +2,7 @@ enum ProcessStatus { notArrived, running, ready, waiting, completed }
 
 class ProcessModel {
   final String id;
+  final String? databaseId;
   final String name;
   final int burstTime;
   final int arrivalTime;
@@ -13,6 +14,7 @@ class ProcessModel {
 
   const ProcessModel({
     required this.id,
+    this.databaseId,
     required this.name,
     required this.burstTime,
     required this.arrivalTime,

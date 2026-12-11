@@ -58,6 +58,7 @@ class SimulationSnapshot {
                   : ProcessStatus.ready;
       return ProcessModel(
         id: process.id,
+        databaseId: process.databaseId,
         name: process.name,
         burstTime: process.burstTime,
         arrivalTime: process.arrivalTime,

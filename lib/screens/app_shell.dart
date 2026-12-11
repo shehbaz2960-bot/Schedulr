@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../cloud/workspace.dart';
 import '../data/mock_data.dart';
 import '../data/scheduler.dart';
 import '../data/simulation_snapshot.dart';
@@ -14,11 +15,17 @@ import 'simulate_screen.dart';
 class AppShell extends StatefulWidget {
   final ThemeMode themeMode;
   final VoidCallback onToggleTheme;
+  final WorkspaceRepository? workspaceRepository;
+  final String? accountEmail;
+  final Future<void> Function()? onSignOut;
 
   const AppShell({
     super.key,
     required this.themeMode,
     required this.onToggleTheme,
+    this.workspaceRepository,
+    this.accountEmail,
+    this.onSignOut,
   });
 
   @override
@@ -31,11 +38,20 @@ class _AppShellState extends State<AppShell> {
   int processRevision = 0;
   int simulationTime = 0;
   SchedulingResult? lastSimulationResult;
+  int? _cloudRevision;
+  bool _cloudBusy = false;
+  bool _cloudLoaded = false;
+  bool _cloudDirty = false;
+  String? _cloudError;
 
   @override
   void initState() {
     super.initState();
     processes = List<ProcessModel>.from(MockData.processes);
+    if (widget.workspaceRepository != null) {
+      _cloudBusy = true;
+      _loadCloud(initial: true);
+    }
   }
 
   bool get _isDark => widget.themeMode == ThemeMode.dark;
@@ -54,6 +70,7 @@ class _AppShellState extends State<AppShell> {
       if (process.id == id) continue;
       processes[i] = ProcessModel(
         id: id,
+        databaseId: process.databaseId,
         name: process.name,
         burstTime: process.burstTime,
         arrivalTime: process.arrivalTime,
@@ -81,6 +98,7 @@ class _AppShellState extends State<AppShell> {
       lastSimulationResult = null;
       simulationTime = 0;
       processRevision++;
+      _cloudDirty = true;
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -95,6 +113,7 @@ class _AppShellState extends State<AppShell> {
     setState(() {
       processes[index] = ProcessModel(
         id: updated.id,
+        databaseId: processes[index].databaseId,
         name: updated.name,
         arrivalTime: updated.arrivalTime,
         burstTime: updated.burstTime,
@@ -103,6 +122,7 @@ class _AppShellState extends State<AppShell> {
       lastSimulationResult = null;
       simulationTime = 0;
       processRevision++;
+      _cloudDirty = true;
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -117,6 +137,7 @@ class _AppShellState extends State<AppShell> {
       lastSimulationResult = null;
       simulationTime = 0;
       processRevision++;
+      _cloudDirty = true;
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -134,6 +155,93 @@ class _AppShellState extends State<AppShell> {
   void _setSimulationTime(int time) {
     setState(() => simulationTime = time);
   }
+
+
+  Future<bool> _confirmDiscard() async {
+    if (!_cloudDirty) return true;
+    return await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+      title: const Text('Discard unsaved changes?'),
+      content: const Text('Changes since the last cloud save will be lost.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Discard')),
+      ],
+    )) ?? false;
+  }
+
+  Future<void> _loadCloud({bool initial = false}) async {
+    if (!initial) {
+      if (!await _confirmDiscard() || !mounted) return;
+      setState(() { _cloudBusy = true; _cloudError = null; });
+    }
+    try {
+      final loaded = await widget.workspaceRepository!.load();
+      if (!mounted) return;
+      setState(() {
+        _cloudRevision = loaded.revision;
+        processes = loaded.revision == null
+            ? List<ProcessModel>.of(MockData.processes) : List<ProcessModel>.of(loaded.processes);
+        _cloudLoaded = true;
+        _cloudDirty = false;
+        _cloudError = null;
+        lastSimulationResult = null;
+        simulationTime = 0;
+        processRevision++;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _cloudError = 'Could not load cloud workspace. Check connection and run the Supabase schema.');
+    } finally {
+      if (mounted) setState(() => _cloudBusy = false);
+    }
+  }
+
+  Future<void> _saveCloud() async {
+    setState(() { _cloudBusy = true; _cloudError = null; });
+    try {
+      final saved = await widget.workspaceRepository!.save(processes, _cloudRevision);
+      if (!mounted) return;
+      setState(() {
+        // Save preserves the input order and values; attach returned permanent IDs.
+        processes = List<ProcessModel>.of(saved.processes);
+        _cloudRevision = saved.revision;
+        _cloudDirty = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Workspace saved to Supabase')));
+    } catch (_) {
+      if (mounted) setState(() => _cloudError = 'Save failed. Check your connection and process limits. If another device saved changes, reload first.');
+    } finally {
+      if (mounted) setState(() => _cloudBusy = false);
+    }
+  }
+
+  Future<void> _signOut() async {
+    if (!await _confirmDiscard() || !mounted) return;
+    setState(() => _cloudBusy = true);
+    try { await widget.onSignOut!(); }
+    catch (_) {
+      if (mounted) setState(() => _cloudError = 'Could not sign out. Try again.');
+    } finally {
+      if (mounted) setState(() => _cloudBusy = false);
+    }
+  }
+
+  Widget _cloudToolbar() => Material(
+    color: Theme.of(context).colorScheme.surfaceContainerLow,
+    child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Wrap(spacing: 8, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          Text(_cloudBusy ? 'Cloud · Working…' : _cloudDirty ? 'Cloud · Unsaved changes' : 'Cloud · ${widget.accountEmail}',
+            maxLines: 1, overflow: TextOverflow.ellipsis),
+          TextButton.icon(onPressed: _cloudBusy || !_cloudLoaded ? null : _saveCloud,
+            icon: const Icon(Icons.cloud_upload_outlined), label: const Text('Save')),
+          TextButton.icon(onPressed: _cloudBusy ? null : () => _loadCloud(),
+            icon: const Icon(Icons.cloud_download_outlined), label: const Text('Reload')),
+          TextButton(onPressed: _cloudBusy ? null : _signOut, child: const Text('Sign out')),
+        ]),
+        if (_cloudError != null) Text(_cloudError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+      ]),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -188,8 +296,7 @@ class _AppShellState extends State<AppShell> {
         final navIndex = selectedIndex == 3 ? 1 : selectedIndex == 4 ? 3 : selectedIndex;
 
         final extended = constraints.maxWidth >= 1260;
-        return Scaffold(
-            body: Row(
+        final workspace = Row(
               children: [
                 if (useRail) NavigationRail(
                   extended: extended,
@@ -258,10 +365,19 @@ class _AppShellState extends State<AppShell> {
                   ),
                 ),
               ],
-            ),
+            );
+        return Scaffold(
+          body: widget.workspaceRepository == null ? workspace : SafeArea(
+            child: Column(children: [
+              _cloudToolbar(),
+              Expanded(child: _cloudLoaded
+                ? AbsorbPointer(absorbing: _cloudBusy, child: workspace)
+                : Center(child: _cloudBusy ? const CircularProgressIndicator() : const Text('Reload to open your cloud workspace.'))),
+            ]),
+          ),
           bottomNavigationBar: useRail ? null : NavigationBar(
             selectedIndex: navIndex,
-            onDestinationSelected: _selectNavigation,
+            onDestinationSelected: _cloudBusy ? null : _selectNavigation,
             destinations: const [
               NavigationDestination(
                 icon: Icon(Icons.grid_view_outlined),
