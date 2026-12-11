@@ -27,7 +27,6 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int selectedIndex = 0;
   late List<ProcessModel> processes;
-  int nextProcessNumber = 1;
   int processRevision = 0;
   int simulationTime = 0;
   SchedulingResult? lastSimulationResult;
@@ -36,7 +35,6 @@ class _AppShellState extends State<AppShell> {
   void initState() {
     super.initState();
     processes = List<ProcessModel>.from(MockData.processes);
-    nextProcessNumber = processes.length + 1;
   }
 
   bool get _isDark => widget.themeMode == ThemeMode.dark;
@@ -45,9 +43,28 @@ class _AppShellState extends State<AppShell> {
     setState(() => selectedIndex = index);
   }
 
+  // Process labels are scenario-local and follow insertion order.
+  void _renumberProcesses() {
+    for (var i = 0; i < processes.length; i++) {
+      final process = processes[i];
+      final id = 'P${i + 1}';
+      if (process.id == id) continue;
+      processes[i] = ProcessModel(
+        id: id,
+        name: process.name,
+        burstTime: process.burstTime,
+        arrivalTime: process.arrivalTime,
+        priority: process.priority,
+        status: process.status,
+        remainingTime: process.remainingTime,
+        completionTime: process.completionTime,
+      );
+    }
+  }
+
   void _addProcess(ProcessModel process) {
     final saved = ProcessModel(
-      id: 'P$nextProcessNumber',
+      id: 'P${processes.length + 1}',
       name: process.name,
       burstTime: process.burstTime,
       arrivalTime: process.arrivalTime,
@@ -57,7 +74,6 @@ class _AppShellState extends State<AppShell> {
 
     setState(() {
       processes.add(saved);
-      nextProcessNumber++;
       selectedIndex = 1;
       lastSimulationResult = null;
       simulationTime = 0;
@@ -94,6 +110,7 @@ class _AppShellState extends State<AppShell> {
   void _deleteProcess(String id) {
     setState(() {
       processes.removeWhere((p) => p.id == id);
+      _renumberProcesses();
       lastSimulationResult = null;
       simulationTime = 0;
       processRevision++;

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:schedulr/main.dart';
 import 'package:schedulr/data/scheduler.dart';
 import 'package:schedulr/models/process_model.dart';
+import 'package:schedulr/screens/add_process_screen.dart';
 import 'package:schedulr/screens/home_screen.dart';
 import 'package:schedulr/screens/processes_screen.dart';
 import 'package:schedulr/screens/simulate_screen.dart';
@@ -90,6 +91,89 @@ void main() {
     expect(reset.result, isNull);
     expect(reset.snapshot.time, 0);
     expect(reset.snapshot.runningId, isNull);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Deleting the first process immediately renumbers survivors',
+      (tester) async {
+    await tester.pumpWidget(const ProcessManagerApp());
+    final managerFinder = find.byType(ProcessesScreen, skipOffstage: false);
+    final simFinder = find.byType(SimulateScreen, skipOffstage: false);
+    final original = List<ProcessModel>.of(
+      tester.widget<SimulateScreen>(simFinder).processes,
+    );
+    tester.widget<ProcessesScreen>(managerFinder).onDeleteProcess('P1');
+    await tester.pump();
+    final remaining = tester.widget<SimulateScreen>(simFinder).processes;
+    expect(remaining.map((p) => p.id), orderedEquals(['P1', 'P2', 'P3', 'P4']));
+    for (var i = 0; i < remaining.length; i++) {
+      expect(remaining[i].name, original[i + 1].name);
+      expect(remaining[i].arrivalTime, original[i + 1].arrivalTime);
+      expect(remaining[i].burstTime, original[i + 1].burstTime);
+      expect(remaining[i].priority, original[i + 1].priority);
+    }
+    expect(tester.widget<ProcessesScreen>(managerFinder).processes.map((p) => p.id),
+        orderedEquals(['P1', 'P2', 'P3', 'P4']));
+    expect(tester.widget<HomeScreen>(find.byType(HomeScreen)).processes.map((p) => p.id),
+        orderedEquals(['P1', 'P2', 'P3', 'P4']));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Middle deletions compact IDs and new processes append in order',
+      (tester) async {
+    await tester.pumpWidget(const ProcessManagerApp());
+    final managerFinder = find.byType(ProcessesScreen, skipOffstage: false);
+    final addFinder = find.byType(AddProcessScreen, skipOffstage: false);
+    final simFinder = find.byType(SimulateScreen, skipOffstage: false);
+    const input = ProcessModel(
+      id: '', name: 'New process', burstTime: 2, arrivalTime: 0, priority: 1,
+    );
+
+    tester.widget<ProcessesScreen>(managerFinder).onDeleteProcess('P4');
+    await tester.pump();
+    tester.widget<ProcessesScreen>(managerFinder).onDeleteProcess('P2');
+    await tester.pump();
+    final remaining = tester.widget<SimulateScreen>(simFinder).processes;
+    expect(remaining.map((p) => p.id), orderedEquals(['P1', 'P2', 'P3']));
+    expect(remaining.map((p) => p.name),
+        orderedEquals(['Database Worker', 'Music Player', 'System Update']));
+
+    for (final expectedId in ['P4', 'P5', 'P6']) {
+      tester.widget<AddProcessScreen>(addFinder).onSave(input);
+      await tester.pump();
+      final processes = tester.widget<SimulateScreen>(simFinder).processes;
+      expect(processes.last.id, expectedId);
+      expect(processes.map((p) => p.id).toSet().length, processes.length);
+    }
+    expect(
+      tester.widget<SimulateScreen>(simFinder).processes.map((p) => p.id),
+      orderedEquals(['P1', 'P2', 'P3', 'P4', 'P5', 'P6']),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Deleting all processes restarts numbering at P1', (tester) async {
+    await tester.pumpWidget(const ProcessManagerApp());
+    final managerFinder = find.byType(ProcessesScreen, skipOffstage: false);
+    final addFinder = find.byType(AddProcessScreen, skipOffstage: false);
+    final simFinder = find.byType(SimulateScreen, skipOffstage: false);
+    while (tester.widget<ProcessesScreen>(managerFinder).processes.isNotEmpty) {
+      tester.widget<ProcessesScreen>(managerFinder).onDeleteProcess('P1');
+      await tester.pump();
+    }
+    expect(tester.widget<SimulateScreen>(simFinder).processes, isEmpty);
+
+    const input = ProcessModel(
+      id: '', name: 'New process', burstTime: 2, arrivalTime: 0, priority: 1,
+    );
+    for (var i = 0; i < 2; i++) {
+      tester.widget<AddProcessScreen>(addFinder).onSave(input);
+      await tester.pump();
+    }
+    expect(
+      tester.widget<SimulateScreen>(simFinder).processes.map((p) => p.id),
+      orderedEquals(['P1', 'P2']),
+    );
     expect(tester.takeException(), isNull);
   });
 }
