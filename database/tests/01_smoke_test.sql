@@ -94,4 +94,4 @@ SELECT '10 account deletion cascades' AS test, IF(
  (SELECT COUNT(*) FROM simulation_metrics WHERE batch_id IN (@batch_id,@comparison_id))=0 AND
  (SELECT COUNT(*) FROM gantt_segments WHERE batch_id IN (@batch_id,@comparison_id))=0,'PASS','FAIL') AS result;
 ROLLBACK;
-SELECT '11 rollback / no fixture account remains' AS test, IF((SELECT COUNT(*) FROM users WHERE email=@test_email)=0,'PASS','FAIL') AS result;
+SELECT '11 rollback / no fixture account remains' AS test, IF((SELECT COUNT(*) FROM users WHERE email=CONVERT(@test_email USING utf8mb4) COLLATE utf8mb4_unicode_ci)=0,'PASS','FAIL') AS result;

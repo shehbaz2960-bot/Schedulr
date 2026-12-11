@@ -59,3 +59,6 @@ See `database/README.md` for setup, `database/migrations/001_initial_schema.sql`
 Phases 0–5: user confirmed working. Phase 6 adds the MySQL database foundation, setup instructions, ERD, and a transaction-based smoke test. The Flutter app and its tests are unchanged (111 expected tests). MySQL and Flutter are unavailable in the editing environment, so database import and regression checks require local verification. No dependency versions changed.
 
 For simultaneous arrivals, input/list order breaks ties. SJF and Priority are non-preemptive; Round Robin places new arrivals at the slice boundary before requeuing the unfinished job. The timeline starts at zero and includes idle time. Context-switch cost is zero. Educational workload limits: up to 200 processes, arrival 0–10000, burst 1–2000, priority 1–10000, combined burst at most 2000 ms. See `docs/PHASE_1.md`.
+
+## Phase 7: local backend
+See [backend/README.md](backend/README.md) for Node.js setup, database configuration, API and Postman testing. Existing Flutter functionality remains unchanged.

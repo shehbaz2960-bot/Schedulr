@@ -1,0 +1,503 @@
+{
+  "info": {
+    "name": "Schedulr Phase 7 Local API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Local fixture sessions only. Fill the token collection variable locally. Run in order."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:3000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "scenarioId",
+      "value": ""
+    },
+    {
+      "key": "firstId",
+      "value": ""
+    },
+    {
+      "key": "secondId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 API health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/health",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Service available', () => pm.expect(pm.response.json().status).to.eql('ok'))"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Database health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/health/db",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('11 tables found', () => pm.expect(pm.response.json().tables).to.eql(11))"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Missing authentication rejected",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/scenarios",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Current account",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/me"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('No password hash returned', () => pm.expect(pm.response.json()).not.to.have.property('password_hash'))"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 List scenarios",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/scenarios"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Workspace exists', () => pm.expect(pm.response.json().some(s=>s.kind==='workspace')).to.be.true)"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Create saved scenario",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/scenarios",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Postman {{$guid}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "if (pm.response.code===201) pm.collectionVariables.set('scenarioId',String(pm.response.json().id));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Rename scenario",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/scenarios/{{scenarioId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Renamed {{$guid}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Add first process",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/scenarios/{{scenarioId}}/processes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"First job\",\n  \"arrivalTime\": 0,\n  \"burstTime\": 5,\n  \"priority\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "if (pm.response.code===201) pm.collectionVariables.set('firstId',String(pm.response.json().id));",
+              "pm.test('First visible ID',()=>pm.expect(pm.response.json().processId).to.eql('P1'))"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Add second process",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/scenarios/{{scenarioId}}/processes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Second job\",\n  \"arrivalTime\": 2,\n  \"burstTime\": 3,\n  \"priority\": 2\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "if (pm.response.code===201) pm.collectionVariables.set('secondId',String(pm.response.json().id));",
+              "pm.test('Second visible ID',()=>pm.expect(pm.response.json().processId).to.eql('P2'))"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Reject invalid burst",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/scenarios/{{scenarioId}}/processes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Invalid\",\n  \"arrivalTime\": 0,\n  \"burstTime\": 0,\n  \"priority\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Edit second process",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/scenarios/{{scenarioId}}/processes/{{secondId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Edited job\",\n  \"arrivalTime\": 2,\n  \"burstTime\": 4,\n  \"priority\": 2\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Updated burst',()=>pm.expect(pm.response.json().burstTime).to.eql(4))"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Delete first process",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/api/scenarios/{{scenarioId}}/processes/{{firstId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Check sequential numbering and stable ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/scenarios/{{scenarioId}}/processes"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Remaining process renumbered without changing database ID',()=>{const p=pm.response.json();pm.expect(p.length).to.eql(1);pm.expect(p[0].processId).to.eql('P1');pm.expect(String(p[0].id)).to.eql(pm.collectionVariables.get('secondId'));})"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 Read full scenario",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/scenarios/{{scenarioId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Includes process array',()=>pm.expect(pm.response.json().processes.length).to.eql(1))"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 Update preferences",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/preferences",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"theme\": \"dark\",\n  \"playbackSpeed\": 2,\n  \"timelineMode\": \"full\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 Read preferences",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/preferences"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Preferences persisted',()=>pm.expect(pm.response.json()).to.deep.eql({theme:'dark',playbackSpeed:2,timelineMode:'full'}))"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 Delete scenario",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/api/scenarios/{{scenarioId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 Deleted scenario returns not found",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/scenarios/{{scenarioId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

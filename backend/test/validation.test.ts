@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {id,scenarioName,processInput,workloadLimit,preferencesInput,ApiError} from '../src/validation';
+const p={name:'Worker',arrivalTime:0,burstTime:5,priority:1};
+test('valid process and trim',()=>assert.deepEqual(processInput({...p,name:' Worker '}),p));
+for(const [k,v] of [['burstTime',0],['burstTime',2001],['arrivalTime',-1],['arrivalTime',10001],['priority',0],['priority',10001],['burstTime','5'],['arrivalTime',1.5],['name',' ']] as const) test(`reject ${k}=${v}`,()=>assert.throws(()=>processInput({...p,[k]:v}),ApiError));
+test('workload limits',()=>{workloadLimit(200,2000);assert.throws(()=>workloadLimit(201,100));assert.throws(()=>workloadLimit(2,2001));});
+test('IDs remain precise strings',()=>{assert.equal(id('18446744073709551615'),'18446744073709551615');for(const x of ['0','1.5','18446744073709551616','-1'])assert.throws(()=>id(x));});
+test('reserved workspace',()=>{assert.equal(scenarioName({name:' Scenario '}),'Scenario');assert.throws(()=>scenarioName({name:'current workspace'}));});
+test('preferences validation',()=>{assert.deepEqual(preferencesInput({theme:'dark',playbackSpeed:2,timelineMode:'full'}),{theme:'dark',playbackSpeed:2,timelineMode:'full'});assert.throws(()=>preferencesInput({theme:'dark',playbackSpeed:3,timelineMode:'full'}));});
