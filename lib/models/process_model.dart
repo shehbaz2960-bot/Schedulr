@@ -1,4 +1,4 @@
-enum ProcessStatus { running, ready, waiting, completed }
+enum ProcessStatus { notArrived, running, ready, waiting, completed }
 
 class ProcessModel {
   final String id;
@@ -7,6 +7,9 @@ class ProcessModel {
   final int arrivalTime;
   final int priority;
   final ProcessStatus status;
+  // Runtime fields are populated by SimulationSnapshot, not the input form.
+  final int? remainingTime;
+  final int? completionTime;
 
   const ProcessModel({
     required this.id,
@@ -15,10 +18,14 @@ class ProcessModel {
     required this.arrivalTime,
     required this.priority,
     this.status = ProcessStatus.ready,
+    this.remainingTime,
+    this.completionTime,
   });
 
   String get statusText {
     switch (status) {
+      case ProcessStatus.notArrived:
+        return 'NOT ARRIVED';
       case ProcessStatus.running:
         return 'RUNNING';
       case ProcessStatus.ready:

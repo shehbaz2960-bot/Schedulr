@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/mock_data.dart';
 import '../data/scheduler.dart';
+import '../data/simulation_snapshot.dart';
 import '../models/process_model.dart';
 import '../theme/app_theme.dart';
 import 'add_process_screen.dart';
@@ -28,6 +29,7 @@ class _AppShellState extends State<AppShell> {
   late List<ProcessModel> processes;
   int nextProcessNumber = 1;
   int processRevision = 0;
+  int simulationTime = 0;
   SchedulingResult? lastSimulationResult;
 
   @override
@@ -58,6 +60,7 @@ class _AppShellState extends State<AppShell> {
       nextProcessNumber++;
       selectedIndex = 1;
       lastSimulationResult = null;
+      simulationTime = 0;
       processRevision++;
     });
 
@@ -71,8 +74,15 @@ class _AppShellState extends State<AppShell> {
     if (index == -1) return;
 
     setState(() {
-      processes[index] = updated;
+      processes[index] = ProcessModel(
+        id: updated.id,
+        name: updated.name,
+        arrivalTime: updated.arrivalTime,
+        burstTime: updated.burstTime,
+        priority: updated.priority,
+      );
       lastSimulationResult = null;
+      simulationTime = 0;
       processRevision++;
     });
 
@@ -85,6 +95,7 @@ class _AppShellState extends State<AppShell> {
     setState(() {
       processes.removeWhere((p) => p.id == id);
       lastSimulationResult = null;
+      simulationTime = 0;
       processRevision++;
     });
 
@@ -94,14 +105,23 @@ class _AppShellState extends State<AppShell> {
   }
 
   void _storeSimulationResult(SchedulingResult? result) {
-    setState(() => lastSimulationResult = result);
+    setState(() {
+      lastSimulationResult = result;
+      simulationTime = 0;
+    });
+  }
+
+  void _setSimulationTime(int time) {
+    setState(() => simulationTime = time);
   }
 
   @override
   Widget build(BuildContext context) {
+    final snapshot = SimulationSnapshot.at(processes, lastSimulationResult, simulationTime);
     final screens = <Widget>[
       HomeScreen(
-        processes: processes,
+        processes: snapshot.processes,
+        simulationTime: snapshot.time,
         lastResult: lastSimulationResult,
         onViewProcesses: () => _selectPage(1),
         onSimulation: () => _selectPage(2),
@@ -109,7 +129,8 @@ class _AppShellState extends State<AppShell> {
         isDark: _isDark,
       ),
       ProcessesScreen(
-        processes: processes,
+        processes: snapshot.processes,
+        simulationTime: snapshot.time,
         onAddProcess: () => _selectPage(3),
         onEditProcess: _updateProcess,
         onDeleteProcess: _deleteProcess,
@@ -120,6 +141,9 @@ class _AppShellState extends State<AppShell> {
         key: ValueKey(processRevision),
         processes: processes,
         onResultChanged: _storeSimulationResult,
+        snapshot: snapshot,
+        result: lastSimulationResult,
+        onTimeChanged: _setSimulationTime,
         onToggleTheme: widget.onToggleTheme,
         isDark: _isDark,
       ),
@@ -136,13 +160,11 @@ class _AppShellState extends State<AppShell> {
         final useRail = constraints.maxWidth >= 980;
         final navIndex = selectedIndex == 3 ? 1 : selectedIndex;
 
-        if (useRail) {
-          final extended = constraints.maxWidth >= 1260;
-
-          return Scaffold(
+        final extended = constraints.maxWidth >= 1260;
+        return Scaffold(
             body: Row(
               children: [
-                NavigationRail(
+                if (useRail) NavigationRail(
                   extended: extended,
                   minExtendedWidth: 210,
                   selectedIndex: navIndex,
@@ -187,12 +209,13 @@ class _AppShellState extends State<AppShell> {
                     ),
                   ],
                 ),
-                VerticalDivider(
+                if (useRail) VerticalDivider(
                   width: 1,
                   thickness: 1,
                   color: Theme.of(context).dividerColor,
                 ),
                 Expanded(
+                  key: const ValueKey('workspace'),
                   child: IndexedStack(
                     index: selectedIndex,
                     children: screens,
@@ -200,12 +223,7 @@ class _AppShellState extends State<AppShell> {
                 ),
               ],
             ),
-          );
-        }
-
-        return Scaffold(
-          body: IndexedStack(index: selectedIndex, children: screens),
-          bottomNavigationBar: NavigationBar(
+          bottomNavigationBar: useRail ? null : NavigationBar(
             selectedIndex: navIndex,
             onDestinationSelected: _selectPage,
             destinations: const [

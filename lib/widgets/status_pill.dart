@@ -27,15 +27,17 @@ class StatusPill extends StatelessWidget {
             decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
           const SizedBox(width: 6),
-          Text(
+          Flexible(child: Text(
             status,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: color,
               fontSize: 10,
               letterSpacing: 0.25,
               fontWeight: FontWeight.w800,
             ),
-          ),
+          )),
         ],
       ),
     );
@@ -47,6 +49,7 @@ class StatusPill extends StatelessWidget {
         return AppTheme.success;
       case 'READY':
         return AppTheme.info;
+      case 'NOT ARRIVED':
       case 'WAITING':
         return AppTheme.warning;
       case 'COMPLETED':

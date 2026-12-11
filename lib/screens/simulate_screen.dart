@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/scheduler.dart';
+import '../data/simulation_snapshot.dart';
 import '../models/process_model.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glass_card.dart';
@@ -10,6 +11,9 @@ import '../widgets/top_bar.dart';
 class SimulateScreen extends StatefulWidget {
   final List<ProcessModel> processes;
   final ValueChanged<SchedulingResult?> onResultChanged;
+  final SchedulingResult? result;
+  final SimulationSnapshot snapshot;
+  final ValueChanged<int> onTimeChanged;
   final VoidCallback onToggleTheme;
   final bool isDark;
 
@@ -17,6 +21,9 @@ class SimulateScreen extends StatefulWidget {
     super.key,
     required this.processes,
     required this.onResultChanged,
+    required this.result,
+    required this.snapshot,
+    required this.onTimeChanged,
     required this.onToggleTheme,
     required this.isDark,
   });
@@ -28,7 +35,7 @@ class SimulateScreen extends StatefulWidget {
 class _SimulateScreenState extends State<SimulateScreen> {
   SchedulingAlgorithm algorithm = SchedulingAlgorithm.fcfs;
   int quantum = 2;
-  SchedulingResult? result;
+  SchedulingResult? get result => widget.result;
 
   String get algorithmLabel {
     switch (algorithm) {
@@ -78,10 +85,8 @@ class _SimulateScreenState extends State<SimulateScreen> {
         algorithm,
         quantum: quantum,
       );
-      setState(() => result = calculated);
       widget.onResultChanged(calculated);
     } on ArgumentError catch (error) {
-      setState(() => result = null);
       widget.onResultChanged(null);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(error.message.toString())),
@@ -98,14 +103,6 @@ class _SimulateScreenState extends State<SimulateScreen> {
     setState(() => quantum = value.round());
     if (result != null && algorithm == SchedulingAlgorithm.roundRobin) {
       _runSimulation();
-    }
-  }
-
-  @override
-  void didUpdateWidget(covariant SimulateScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.processes != widget.processes && result != null) {
-      result = null;
     }
   }
 
@@ -331,12 +328,14 @@ class _SimulateScreenState extends State<SimulateScreen> {
                   const SizedBox(height: 20),
                   _EmptySimulation(processCount: widget.processes.length),
                 ] else ...[
+                  const SizedBox(height: 20),
+                  _SimulationClock(snapshot: widget.snapshot, onTimeChanged: widget.onTimeChanged),
                   const SizedBox(height: 26),
                   Row(
                     children: [
                       Expanded(
                         child: Text(
-                          'Results · $algorithmLabel',
+                          'Full schedule results · $algorithmLabel',
                           style: theme.textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.3,
@@ -794,6 +793,64 @@ class _EmptySimulation extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+
+/// Manual clock for Phase 2. Playback and progressive Gantt rendering follow
+/// in Phase 3; the existing full schedule remains visible below this card.
+class _SimulationClock extends StatelessWidget {
+  final SimulationSnapshot snapshot;
+  final ValueChanged<int> onTimeChanged;
+
+  const _SimulationClock({required this.snapshot, required this.onTimeChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final time = snapshot.time;
+    final total = snapshot.totalTime;
+    final ready = snapshot.processes.where((p) => p.status == ProcessStatus.ready);
+    final completed = snapshot.processes.where((p) => p.status == ProcessStatus.completed);
+    final readyIds = ready.map((p) => p.id).join(', ');
+    final completedIds = completed.map((p) => p.id).join(', ');
+    final running = snapshot.runningId;
+    final cpu = snapshot.isFinished ? 'Finished' : (running ?? 'Idle');
+    return GlassCard(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Simulation clock', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          Text('Time: $time / $total ms · CPU: $cpu'),
+          const SizedBox(height: 8),
+          if (total > 0)
+            Slider(
+              value: time.toDouble(),
+              max: total.toDouble(),
+              divisions: total <= 200 ? total : null,
+              label: '$time ms',
+              onChanged: (value) => onTimeChanged(value.round()),
+              semanticFormatterCallback: (value) => '${value.round()} milliseconds',
+            ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton(onPressed: time > 0 ? () => onTimeChanged(0) : null, child: const Text('Reset clock')),
+              OutlinedButton(onPressed: time > 0 ? () => onTimeChanged(time - 1) : null, child: const Text('Previous ms')),
+              FilledButton.tonal(onPressed: time < total ? () => onTimeChanged(time + 1) : null, child: const Text('Next ms')),
+              OutlinedButton(onPressed: time < total ? () => onTimeChanged(total) : null, child: const Text('Finish')),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text('Ready processes (${ready.length}): ${readyIds.isEmpty ? '—' : readyIds}'),
+          Text('Completed processes (${completed.length}): ${completedIds.isEmpty ? '—' : completedIds}'),
+          const SizedBox(height: 6),
+          Text('View Processes for remaining burst and completion times at this clock position. Ready IDs are shown in process-list order, not dispatch order. I/O blocking is not modeled.', style: Theme.of(context).textTheme.bodySmall),
+        ],
       ),
     );
   }

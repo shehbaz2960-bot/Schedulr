@@ -68,4 +68,28 @@ void main() {
     expect(tester.widget<HomeScreen>(find.byType(HomeScreen)).lastResult, isNull);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Simulation clock updates shared process state and resets on edit', (tester) async {
+    await tester.pumpWidget(const ProcessManagerApp());
+    final simFinder = find.byType(SimulateScreen, skipOffstage: false);
+    final managerFinder = find.byType(ProcessesScreen, skipOffstage: false);
+    final sim = tester.widget<SimulateScreen>(simFinder);
+    sim.onResultChanged(Scheduler.run(sim.processes, SchedulingAlgorithm.fcfs));
+    await tester.pump();
+    tester.widget<SimulateScreen>(simFinder).onTimeChanged(8);
+    await tester.pump();
+    final manager = tester.widget<ProcessesScreen>(managerFinder);
+    expect(manager.simulationTime, 8);
+    expect(manager.processes.first.status, ProcessStatus.completed);
+    expect(manager.processes.first.completionTime, 8);
+    expect(manager.processes[1].status, ProcessStatus.running);
+    expect(tester.widget<HomeScreen>(find.byType(HomeScreen)).simulationTime, 8);
+    manager.onDeleteProcess('P1');
+    await tester.pump();
+    final reset = tester.widget<SimulateScreen>(simFinder);
+    expect(reset.result, isNull);
+    expect(reset.snapshot.time, 0);
+    expect(reset.snapshot.runningId, isNull);
+    expect(tester.takeException(), isNull);
+  });
 }

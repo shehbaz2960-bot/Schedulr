@@ -9,6 +9,7 @@ import '../widgets/top_bar.dart';
 
 class ProcessesScreen extends StatefulWidget {
   final List<ProcessModel> processes;
+  final int simulationTime;
   final VoidCallback onAddProcess;
   final ValueChanged<ProcessModel> onEditProcess;
   final ValueChanged<String> onDeleteProcess;
@@ -18,6 +19,7 @@ class ProcessesScreen extends StatefulWidget {
   const ProcessesScreen({
     super.key,
     required this.processes,
+    required this.simulationTime,
     required this.onAddProcess,
     required this.onEditProcess,
     required this.onDeleteProcess,
@@ -65,7 +67,7 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
                 constraints: const BoxConstraints(maxWidth: 1240),
                 child: TopBar(
                   title: 'Processes',
-                  subtitle: '${widget.processes.length} processes in your workspace',
+                  subtitle: '${widget.processes.length} processes · time ${widget.simulationTime} ms',
                   icon: Icons.view_list_rounded,
                   actions: [
                     IconButton.filledTonal(
@@ -134,7 +136,7 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
                                       crossAxisCount: 2,
                                       crossAxisSpacing: 12,
                                       mainAxisSpacing: 12,
-                                      mainAxisExtent: 220,
+                                      mainAxisExtent: 250,
                                     ),
                                     itemBuilder: (context, index) => _ProcessCard(
                                       process: visible[index],
@@ -340,7 +342,7 @@ class _Toolbar extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final compact = constraints.maxWidth < 700;
+        final compact = constraints.maxWidth < 900;
         final search = TextField(
           controller: controller,
           onChanged: onSearchChanged,
@@ -356,7 +358,7 @@ class _Toolbar extends StatelessWidget {
             _filterChip(context, 'All', null),
             _filterChip(context, 'Running', ProcessStatus.running),
             _filterChip(context, 'Ready', ProcessStatus.ready),
-            _filterChip(context, 'Waiting', ProcessStatus.waiting),
+            _filterChip(context, 'Not arrived', ProcessStatus.notArrived),
             _filterChip(context, 'Completed', ProcessStatus.completed),
           ],
         );
@@ -453,8 +455,6 @@ class _ProcessCard extends StatelessWidget {
                   ],
                 ),
               ),
-              StatusPill(status: process.statusText),
-              const SizedBox(width: 2),
               PopupMenuButton<String>(
                 tooltip: 'Process actions',
                 onSelected: (value) {
@@ -484,7 +484,9 @@ class _ProcessCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 8),
+          Align(alignment: Alignment.centerLeft, child: StatusPill(status: process.statusText)),
+          const SizedBox(height: 12),
           Divider(height: 1, color: theme.dividerColor),
           const SizedBox(height: 15),
           Row(
@@ -510,6 +512,15 @@ class _ProcessCard extends StatelessWidget {
                   value: '${process.priority}',
                 ),
               ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 18,
+            runSpacing: 4,
+            children: [
+              Text('Remaining: ${process.remainingTime ?? process.burstTime} ms'),
+              Text('Completed at: ${process.completionTime == null ? "—" : "${process.completionTime} ms"}'),
             ],
           ),
         ],

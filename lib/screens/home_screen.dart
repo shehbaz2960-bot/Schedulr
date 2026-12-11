@@ -11,6 +11,7 @@ import '../widgets/top_bar.dart';
 class HomeScreen extends StatelessWidget {
   final List<ProcessModel> processes;
   final SchedulingResult? lastResult;
+  final int simulationTime;
   final VoidCallback onViewProcesses;
   final VoidCallback onSimulation;
   final VoidCallback onToggleTheme;
@@ -20,6 +21,7 @@ class HomeScreen extends StatelessWidget {
     super.key,
     required this.processes,
     required this.lastResult,
+    required this.simulationTime,
     required this.onViewProcesses,
     required this.onSimulation,
     required this.onToggleTheme,
@@ -30,7 +32,7 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final running = _count(ProcessStatus.running);
     final ready = _count(ProcessStatus.ready);
-    final waiting = _count(ProcessStatus.waiting);
+    final notArrived = _count(ProcessStatus.notArrived);
     final completed = _count(ProcessStatus.completed);
     final currentList = processes
         .where((p) => p.status == ProcessStatus.running)
@@ -60,7 +62,9 @@ class HomeScreen extends StatelessWidget {
                 const SizedBox(height: 28),
                 _SectionHeader(
                   title: 'System overview',
-                  subtitle: 'A quick look at the current process queue.',
+                  subtitle: lastResult == null
+                      ? 'Before simulation · time 0 ms'
+                      : 'Simulation snapshot · time $simulationTime ms',
                 ),
                 const SizedBox(height: 14),
                 LayoutBuilder(
@@ -108,7 +112,7 @@ class HomeScreen extends StatelessWidget {
                           color: AppTheme.secondary,
                           detail: lastResult == null
                               ? 'Run a simulation'
-                              : 'Last simulation',
+                              : 'Full simulation',
                         ),
                       ],
                     );
@@ -122,7 +126,7 @@ class HomeScreen extends StatelessWidget {
                       processes: processes,
                        running: running,
                        ready: ready,
-                       waiting: waiting,
+                       notArrived: notArrived,
                        completed: completed,
                      );
                      final active = _ActiveProcessCard(
@@ -349,14 +353,14 @@ class _DistributionCard extends StatelessWidget {
   final List<ProcessModel> processes;
   final int running;
   final int ready;
-  final int waiting;
+  final int notArrived;
   final int completed;
 
   const _DistributionCard({
     required this.processes,
     required this.running,
     required this.ready,
-    required this.waiting,
+    required this.notArrived,
     required this.completed,
   });
 
@@ -403,9 +407,9 @@ class _DistributionCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           _StateRow(
-            label: 'Waiting',
-            value: waiting,
-            ratio: waiting / total,
+            label: 'Not arrived',
+            value: notArrived,
+            ratio: notArrived / total,
             color: AppTheme.warning,
           ),
           const SizedBox(height: 14),
@@ -541,7 +545,7 @@ class _ActiveProcessCard extends StatelessWidget {
           Text(
             process == null
                 ? 'No process is marked as running right now.'
-                : 'Burst ${process!.burstTime} ms · Priority ${process!.priority}',
+                : 'Remaining ${process!.remainingTime ?? process!.burstTime} ms · Priority ${process!.priority}',
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
