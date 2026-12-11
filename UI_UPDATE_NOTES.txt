@@ -1,0 +1,20 @@
+Schedulr UI overhaul
+
+Updated:
+- Responsive Material 3 light/dark themes
+- Theme toggle on all main screens
+- Desktop/tablet navigation rail and mobile bottom navigation
+- Dashboard statistic cards and real last-simulation CPU utilization
+- Process distribution visualization
+- Cleaner process cards with search, status filters, edit, and delete
+- Modern responsive Add Process form
+- Refined simulation controls, metrics, Gantt chart, idle/busy timeline, and table
+- Max-width content layout so the UI does not stretch excessively on large screens
+
+Preserved:
+- lib/data/scheduler.dart
+- lib/models/process_model.dart
+- lib/data/mock_data.dart
+
+Note:
+- The updated project was structurally checked here, but Flutter/Dart SDK is not installed in this environment, so run `flutter analyze` and launch the app locally for final runtime verification.
