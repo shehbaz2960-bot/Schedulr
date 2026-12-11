@@ -48,13 +48,13 @@ class AppTheme {
         elevation: 0,
         surfaceTintColor: Colors.transparent,
       ),
-      dividerColor: scheme.outlineVariant.withOpacity(isDark ? 0.42 : 0.70),
+      dividerColor: scheme.outlineVariant.withValues(alpha: isDark ? 0.42 : 0.70),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: isDark
             ? const Color(0xFF1D202A)
             : const Color(0xFFF9FAFC),
-        hintStyle: TextStyle(color: scheme.onSurfaceVariant.withOpacity(0.68)),
+        hintStyle: TextStyle(color: scheme.onSurfaceVariant.withValues(alpha: 0.68)),
         labelStyle: TextStyle(color: scheme.onSurfaceVariant),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         border: OutlineInputBorder(
@@ -64,7 +64,7 @@ class AppTheme {
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(
-            color: scheme.outlineVariant.withOpacity(isDark ? 0.55 : 0.85),
+            color: scheme.outlineVariant.withValues(alpha: isDark ? 0.55 : 0.85),
           ),
         ),
         focusedBorder: OutlineInputBorder(
@@ -79,7 +79,7 @@ class AppTheme {
       navigationBarTheme: NavigationBarThemeData(
         height: 72,
         backgroundColor: isDark ? const Color(0xFF151820) : Colors.white,
-        indicatorColor: primary.withOpacity(isDark ? 0.24 : 0.12),
+        indicatorColor: primary.withValues(alpha: isDark ? 0.24 : 0.12),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return textTheme.labelMedium?.copyWith(
@@ -90,7 +90,7 @@ class AppTheme {
       ),
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: isDark ? const Color(0xFF151820) : Colors.white,
-        indicatorColor: primary.withOpacity(isDark ? 0.24 : 0.12),
+        indicatorColor: primary.withValues(alpha: isDark ? 0.24 : 0.12),
         selectedIconTheme: const IconThemeData(color: primary),
         selectedLabelTextStyle: textTheme.labelMedium?.copyWith(
           color: primary,
@@ -118,7 +118,7 @@ class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       chipTheme: base.chipTheme.copyWith(
-        side: BorderSide(color: scheme.outlineVariant.withOpacity(0.6)),
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.6)),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
       dataTableTheme: DataTableThemeData(

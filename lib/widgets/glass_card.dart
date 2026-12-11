@@ -28,13 +28,13 @@ class GlassCard extends StatelessWidget {
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
-          color: theme.colorScheme.outlineVariant.withOpacity(
-            isDark ? 0.46 : 0.72,
+          color: theme.colorScheme.outlineVariant.withValues(
+            alpha: isDark ? 0.46 : 0.72,
           ),
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(isDark ? 0.18 : 0.045),
+            color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.045),
             blurRadius: 22,
             offset: const Offset(0, 8),
           ),

@@ -34,7 +34,7 @@ class TopBar extends StatelessWidget {
             borderRadius: BorderRadius.circular(15),
             boxShadow: [
               BoxShadow(
-                color: AppTheme.primary.withOpacity(0.18),
+                color: AppTheme.primary.withValues(alpha: 0.18),
                 blurRadius: 14,
                 offset: const Offset(0, 6),
               ),

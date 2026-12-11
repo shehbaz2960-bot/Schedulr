@@ -199,10 +199,10 @@ class _AddProcessScreenState extends State<AddProcessScreen> {
                         Container(
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
-                            color: AppTheme.primary.withOpacity(0.07),
+                            color: AppTheme.primary.withValues(alpha: 0.07),
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
-                              color: AppTheme.primary.withOpacity(0.12),
+                              color: AppTheme.primary.withValues(alpha: 0.12),
                             ),
                           ),
                           child: Row(

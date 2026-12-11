@@ -146,7 +146,7 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
                                 return ListView.separated(
                                   padding: padding,
                                   itemCount: visible.length,
-                                  separatorBuilder: (_, __) => const SizedBox(height: 12),
+                                  separatorBuilder: (_, _) => const SizedBox(height: 12),
                                   itemBuilder: (context, index) => _ProcessCard(
                                     process: visible[index],
                                     onEdit: () => _showEditDialog(visible[index]),
@@ -208,7 +208,7 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                color: AppTheme.primary.withOpacity(0.10),
+                color: AppTheme.primary.withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(11),
               ),
               child: const Icon(Icons.edit_rounded, color: AppTheme.primary),
@@ -412,7 +412,7 @@ class _ProcessCard extends StatelessWidget {
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(
-                  color: AppTheme.primary.withOpacity(0.10),
+                  color: AppTheme.primary.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 alignment: Alignment.center,
@@ -577,7 +577,7 @@ class _EmptyProcesses extends StatelessWidget {
               width: 62,
               height: 62,
               decoration: BoxDecoration(
-                color: AppTheme.primary.withOpacity(0.09),
+                color: AppTheme.primary.withValues(alpha: 0.09),
                 borderRadius: BorderRadius.circular(18),
               ),
               child: const Icon(

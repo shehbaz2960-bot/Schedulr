@@ -300,7 +300,7 @@ class _StatCard extends StatelessWidget {
                   width: 38,
                   height: 38,
                   decoration: BoxDecoration(
-                    color: color.withOpacity(0.11),
+                    color: color.withValues(alpha: 0.11),
                     borderRadius: BorderRadius.circular(11),
                   ),
                   child: Icon(icon, color: color, size: 20),
@@ -310,7 +310,7 @@ class _StatCard extends StatelessWidget {
                   width: 7,
                   height: 7,
                   decoration: BoxDecoration(
-                    color: color.withOpacity(0.75),
+                    color: color.withValues(alpha: 0.75),
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -482,7 +482,7 @@ class _StateRow extends StatelessWidget {
           child: LinearProgressIndicator(
             value: ratio.clamp(0.0, 1.0).toDouble(),
             minHeight: 6,
-            backgroundColor: color.withOpacity(0.09),
+            backgroundColor: color.withValues(alpha: 0.09),
             valueColor: AlwaysStoppedAnimation<Color>(color),
           ),
         ),
@@ -522,7 +522,7 @@ class _ActiveProcessCard extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: AppTheme.success.withOpacity(0.10),
+              color: AppTheme.success.withValues(alpha: 0.10),
               borderRadius: BorderRadius.circular(14),
             ),
             child: const Icon(

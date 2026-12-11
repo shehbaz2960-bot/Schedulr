@@ -146,7 +146,7 @@ class _SimulateScreenState extends State<SimulateScreen> {
                                 width: 38,
                                 height: 38,
                                 decoration: BoxDecoration(
-                                  color: AppTheme.primary.withOpacity(0.10),
+                                  color: AppTheme.primary.withValues(alpha: 0.10),
                                   borderRadius: BorderRadius.circular(11),
                                 ),
                                 child: const Icon(
@@ -180,7 +180,7 @@ class _SimulateScreenState extends State<SimulateScreen> {
                           ),
                           const SizedBox(height: 16),
                           DropdownButtonFormField<SchedulingAlgorithm>(
-                            value: algorithm,
+                            initialValue: algorithm,
                             isExpanded: true,
                             decoration: const InputDecoration(
                               prefixIcon: Icon(Icons.account_tree_outlined),
@@ -224,7 +224,7 @@ class _SimulateScreenState extends State<SimulateScreen> {
                                     vertical: 5,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppTheme.primary.withOpacity(0.09),
+                                    color: AppTheme.primary.withValues(alpha: 0.09),
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Text(
@@ -253,10 +253,10 @@ class _SimulateScreenState extends State<SimulateScreen> {
                       final runPanel = Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: AppTheme.primary.withOpacity(0.055),
+                          color: AppTheme.primary.withValues(alpha: 0.055),
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
-                            color: AppTheme.primary.withOpacity(0.10),
+                            color: AppTheme.primary.withValues(alpha: 0.10),
                           ),
                         ),
                         child: Column(
@@ -342,7 +342,7 @@ class _SimulateScreenState extends State<SimulateScreen> {
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: AppTheme.primary.withOpacity(0.09),
+                          color: AppTheme.primary.withValues(alpha: 0.09),
                           borderRadius: BorderRadius.circular(99),
                         ),
                         child: Text(
@@ -536,7 +536,7 @@ class _ResultMetric extends StatelessWidget {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: color.withOpacity(0.10),
+                color: color.withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(icon, color: color, size: 19),
@@ -564,7 +564,7 @@ class _ResultMetric extends StatelessWidget {
                 child: LinearProgressIndicator(
                   value: progress!.clamp(0.0, 1.0).toDouble(),
                   minHeight: 5,
-                  backgroundColor: color.withOpacity(0.09),
+                  backgroundColor: color.withValues(alpha: 0.09),
                   valueColor: AlwaysStoppedAnimation<Color>(color),
                 ),
               ),
@@ -614,10 +614,10 @@ class _GanttCard extends StatelessWidget {
                         width: width,
                         height: 62,
                         decoration: BoxDecoration(
-                          color: color.withOpacity(idle ? 0.06 : 0.10),
+                          color: color.withValues(alpha: idle ? 0.06 : 0.10),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: color.withOpacity(idle ? 0.26 : 0.55),
+                            color: color.withValues(alpha: idle ? 0.26 : 0.55),
                           ),
                         ),
                         child: Center(
@@ -759,7 +759,7 @@ class _EmptySimulation extends StatelessWidget {
               width: 58,
               height: 58,
               decoration: BoxDecoration(
-                color: AppTheme.primary.withOpacity(0.09),
+                color: AppTheme.primary.withValues(alpha: 0.09),
                 borderRadius: BorderRadius.circular(17),
               ),
               child: const Icon(
