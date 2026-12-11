@@ -9,7 +9,7 @@ import '../widgets/top_bar.dart';
 
 class SimulateScreen extends StatefulWidget {
   final List<ProcessModel> processes;
-  final ValueChanged<SchedulingResult> onResultChanged;
+  final ValueChanged<SchedulingResult?> onResultChanged;
   final VoidCallback onToggleTheme;
   final bool isDark;
 
@@ -59,27 +59,34 @@ class _SimulateScreenState extends State<SimulateScreen> {
   String get algorithmDescription {
     switch (algorithm) {
       case SchedulingAlgorithm.fcfs:
-        return 'Processes run in the order they arrive.';
+        return 'Non-preemptive: processes run in arrival order. Ties use list order.';
       case SchedulingAlgorithm.sjf:
-        return 'The shortest available CPU burst runs first.';
+        return 'Non-preemptive: the shortest available CPU burst runs first.';
       case SchedulingAlgorithm.priority:
-        return 'The available process with the highest priority runs first.';
+        return 'Non-preemptive: the lowest priority number runs first.';
       case SchedulingAlgorithm.roundRobin:
-        return 'Processes share CPU time using a fixed time quantum.';
+        return 'Preemptive: processes share CPU time using a fixed time quantum.';
     }
   }
 
   void _runSimulation() {
     if (widget.processes.isEmpty) return;
 
-    final calculated = Scheduler.run(
-      widget.processes,
-      algorithm,
-      quantum: quantum,
-    );
-
-    setState(() => result = calculated);
-    widget.onResultChanged(calculated);
+    try {
+      final calculated = Scheduler.run(
+        widget.processes,
+        algorithm,
+        quantum: quantum,
+      );
+      setState(() => result = calculated);
+      widget.onResultChanged(calculated);
+    } on ArgumentError catch (error) {
+      setState(() => result = null);
+      widget.onResultChanged(null);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message.toString())),
+      );
+    }
   }
 
   void _changeAlgorithm(SchedulingAlgorithm newAlgorithm) {
@@ -599,7 +606,7 @@ class _GanttCard extends StatelessWidget {
             Row(
               children: result.segments.map((segment) {
                 final duration = segment.end - segment.start;
-                final width = (duration * 38.0).clamp(72.0, 220.0).toDouble();
+                final width = (duration * 38.0).clamp(100.0, 220.0).toDouble();
                 final idle = segment.processId == Scheduler.idleProcessId;
                 final color = idle
                     ? theme.colorScheme.onSurfaceVariant

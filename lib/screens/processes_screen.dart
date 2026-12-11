@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/scheduler.dart';
 import '../models/process_model.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glass_card.dart';
@@ -255,7 +256,7 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
                       suffixText: 'ms',
                       prefixIcon: Icon(Icons.timer_outlined),
                     ),
-                    validator: _numberValidator,
+                    validator: (value) => _numberValidator(value, max: Scheduler.maxTotalBurst),
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
@@ -308,10 +309,15 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
     }
   }
 
-  String? _numberValidator(String? value, {bool allowZero = false}) {
+  String? _numberValidator(
+    String? value, {
+    bool allowZero = false,
+    int max = Scheduler.maxInputValue,
+  }) {
     final number = int.tryParse(value ?? '');
-    if (number == null || (allowZero ? number < 0 : number < 1)) {
-      return allowZero ? 'Enter 0 or more' : 'Enter 1 or more';
+    final min = allowZero ? 0 : 1;
+    if (number == null || number < min || number > max) {
+      return 'Enter $min–$max';
     }
     return null;
   }

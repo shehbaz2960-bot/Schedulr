@@ -36,9 +36,12 @@ For Android, connect a device or start an emulator, then run `flutter run -d <de
 - `lib/models/process_model.dart` – process model and status enum
 - `lib/data/mock_data.dart` – five sample processes
 - `lib/theme/`, `lib/widgets/` – shared UI
-- `test/` – existing startup smoke test
-- `docs/PHASE_0_AUDIT.md` – audit and Phase 1 acceptance cases
+- `test/` – scheduling unit tests and UI regression tests
+- `docs/PHASE_0_AUDIT.md` – original audit
+- `docs/PHASE_1.md` – scheduling conventions, limits, and verification checklist
 
 ## Development status
 
-Phase 0: archive cleanup and static source audit. Runtime baseline verification is pending on a Flutter-equipped machine. All active Dart source and the existing test are unchanged. Keep the original uploaded ZIP as a backup.
+Phase 0 repair: analyzer and widget tests passed on the user's machine, as reported by the user. Phase 1: scheduler validation, deterministic tie-breaking, metrics, and regression tests implemented. New tests have not been executed in the editing environment (Flutter SDK unavailable). Verify locally before proceeding to Phase 2.
+
+For simultaneous arrivals, input/list order breaks ties. SJF and Priority are non-preemptive; Round Robin places new arrivals at the slice boundary before requeuing the unfinished job. The timeline starts at zero and includes idle time. Context-switch cost is zero. Educational workload limits: up to 200 processes, arrival 0–10000, burst 1–2000, priority 1–10000, combined burst at most 2000 ms. See `docs/PHASE_1.md`.

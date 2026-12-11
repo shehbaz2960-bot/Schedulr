@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/scheduler.dart';
 import '../models/process_model.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glass_card.dart';
@@ -40,10 +41,17 @@ class _AddProcessScreenState extends State<AddProcessScreen> {
     super.dispose();
   }
 
-  int? _positiveOrZero(String? value, {bool allowZero = false}) {
+  String? _numberValidator(
+    String? value, {
+    bool allowZero = false,
+    int max = Scheduler.maxInputValue,
+  }) {
     final number = int.tryParse(value ?? '');
-    if (number == null || (allowZero ? number < 0 : number < 1)) return null;
-    return number;
+    final min = allowZero ? 0 : 1;
+    if (number == null || number < min || number > max) {
+      return 'Enter $min–$max';
+    }
+    return null;
   }
 
   void _save() {
@@ -145,9 +153,7 @@ class _AddProcessScreenState extends State<AddProcessScreen> {
                                 icon: Icons.login_rounded,
                                 suffix: 'ms',
                                 validator: (value) =>
-                                    _positiveOrZero(value, allowZero: true) == null
-                                        ? 'Enter 0 or more'
-                                        : null,
+                                    _numberValidator(value, allowZero: true),
                               ),
                               _Field(
                                 controller: _burst,
@@ -155,9 +161,7 @@ class _AddProcessScreenState extends State<AddProcessScreen> {
                                 hint: '5',
                                 icon: Icons.timer_outlined,
                                 suffix: 'ms',
-                                validator: (value) => _positiveOrZero(value) == null
-                                    ? 'Enter at least 1'
-                                    : null,
+                                validator: (value) => _numberValidator(value, max: Scheduler.maxTotalBurst),
                               ),
                               _Field(
                                 controller: _priority,
@@ -165,9 +169,7 @@ class _AddProcessScreenState extends State<AddProcessScreen> {
                                 hint: '1',
                                 icon: Icons.flag_outlined,
                                 helper: '1 = highest',
-                                validator: (value) => _positiveOrZero(value) == null
-                                    ? 'Enter at least 1'
-                                    : null,
+                                validator: (value) => _numberValidator(value),
                               ),
                             ];
 

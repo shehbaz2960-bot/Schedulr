@@ -27,6 +27,7 @@ class _AppShellState extends State<AppShell> {
   int selectedIndex = 0;
   late List<ProcessModel> processes;
   int nextProcessNumber = 1;
+  int processRevision = 0;
   SchedulingResult? lastSimulationResult;
 
   @override
@@ -57,6 +58,7 @@ class _AppShellState extends State<AppShell> {
       nextProcessNumber++;
       selectedIndex = 1;
       lastSimulationResult = null;
+      processRevision++;
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -71,6 +73,7 @@ class _AppShellState extends State<AppShell> {
     setState(() {
       processes[index] = updated;
       lastSimulationResult = null;
+      processRevision++;
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -82,6 +85,7 @@ class _AppShellState extends State<AppShell> {
     setState(() {
       processes.removeWhere((p) => p.id == id);
       lastSimulationResult = null;
+      processRevision++;
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -89,7 +93,7 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
-  void _storeSimulationResult(SchedulingResult result) {
+  void _storeSimulationResult(SchedulingResult? result) {
     setState(() => lastSimulationResult = result);
   }
 
@@ -113,11 +117,7 @@ class _AppShellState extends State<AppShell> {
         isDark: _isDark,
       ),
       SimulateScreen(
-        key: ValueKey(
-          processes
-              .map((p) => '${p.id}:${p.arrivalTime}:${p.burstTime}:${p.priority}:${p.status.name}')
-              .join('|'),
-        ),
+        key: ValueKey(processRevision),
         processes: processes,
         onResultChanged: _storeSimulationResult,
         onToggleTheme: widget.onToggleTheme,

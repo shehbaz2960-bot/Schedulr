@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:schedulr/main.dart';
+import 'package:schedulr/data/scheduler.dart';
+import 'package:schedulr/models/process_model.dart';
+import 'package:schedulr/screens/home_screen.dart';
+import 'package:schedulr/screens/processes_screen.dart';
+import 'package:schedulr/screens/simulate_screen.dart';
 import 'package:schedulr/widgets/gradient_button.dart';
 
 void main() {
@@ -33,6 +38,34 @@ void main() {
     await tester.tap(find.text('Run Simulation'));
     await tester.pump();
     expect(pressed, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('A name-only edit invalidates the previous simulation', (tester) async {
+    await tester.pumpWidget(const ProcessManagerApp());
+    final simulationFinder = find.byType(SimulateScreen, skipOffstage: false);
+    final processFinder = find.byType(ProcessesScreen, skipOffstage: false);
+    final before = tester.widget<SimulateScreen>(simulationFinder);
+    final result = Scheduler.run(before.processes, SchedulingAlgorithm.fcfs);
+    before.onResultChanged(result);
+    await tester.pump();
+    expect(tester.widget<HomeScreen>(find.byType(HomeScreen)).lastResult, same(result));
+
+    final manager = tester.widget<ProcessesScreen>(processFinder);
+    final old = manager.processes.first;
+    manager.onEditProcess(ProcessModel(
+      id: old.id,
+      name: 'Renamed process',
+      arrivalTime: old.arrivalTime,
+      burstTime: old.burstTime,
+      priority: old.priority,
+      status: old.status,
+    ));
+    await tester.pump();
+    final after = tester.widget<SimulateScreen>(simulationFinder);
+    expect(after.key, isNot(before.key));
+    expect(after.processes.first.name, 'Renamed process');
+    expect(tester.widget<HomeScreen>(find.byType(HomeScreen)).lastResult, isNull);
     expect(tester.takeException(), isNull);
   });
 }
