@@ -12,7 +12,7 @@ class GlassCard extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(18),
     this.width,
-    this.radius = 18,
+    this.radius = 20,
     this.onTap,
   });
 
@@ -20,37 +20,39 @@ class GlassCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-
-    final content = Container(
-      width: width,
-      padding: padding,
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(
-            alpha: isDark ? 0.46 : 0.72,
-          ),
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(radius),
+      side: BorderSide(
+        color: theme.colorScheme.outlineVariant.withValues(
+          alpha: isDark ? 0.78 : 0.95,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.045),
-            blurRadius: 22,
-            offset: const Offset(0, 8),
-          ),
-        ],
       ),
-      child: child,
     );
 
-    if (onTap == null) return content;
-
     return Material(
-      color: Colors.transparent,
+      color: theme.colorScheme.surface,
+      elevation: isDark ? 2 : 1,
+      shadowColor: Colors.black.withValues(alpha: isDark ? 0.24 : 0.05),
+      shape: shape,
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        borderRadius: BorderRadius.circular(radius),
         onTap: onTap,
-        child: content,
+        customBorder: shape,
+        child: Container(
+          width: width,
+          padding: padding,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(radius),
+            gradient: isDark
+                ? const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFF172338), Color(0xFF111A2A)],
+                  )
+                : null,
+          ),
+          child: child,
+        ),
       ),
     );
   }

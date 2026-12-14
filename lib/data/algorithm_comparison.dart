@@ -70,7 +70,8 @@ class AlgorithmPerformance {
     }
     final response = <String, int>{
       for (final metric in result.metrics)
-        metric.process.id: starts[metric.process.id]! - metric.process.arrivalTime,
+        metric.process.id:
+            starts[metric.process.id]! - metric.process.arrivalTime,
     };
     return AlgorithmPerformance._(
       algorithm: algorithm,
@@ -78,8 +79,11 @@ class AlgorithmPerformance {
       responseTimes: Map.unmodifiable(response),
       averageResponse: response.isEmpty
           ? 0
-          : response.values.fold<int>(0, (sum, value) => sum + value) / response.length,
-      throughput: result.totalTime == 0 ? 0 : result.metrics.length / result.totalTime,
+          : response.values.fold<int>(0, (sum, value) => sum + value) /
+                response.length,
+      throughput: result.totalTime == 0
+          ? 0
+          : result.metrics.length / result.totalTime,
       contextSwitches: switches,
     );
   }
@@ -99,7 +103,11 @@ class AlgorithmComparison {
   final int quantum;
   final int processCount;
 
-  const AlgorithmComparison._(this.performances, this.quantum, this.processCount);
+  const AlgorithmComparison._(
+    this.performances,
+    this.quantum,
+    this.processCount,
+  );
 
   factory AlgorithmComparison.run(List<ProcessModel> input, {int quantum = 2}) {
     final workload = List<ProcessModel>.unmodifiable(input);
@@ -110,13 +118,22 @@ class AlgorithmComparison {
           Scheduler.run(workload, algorithm, quantum: quantum),
         ),
     ];
-    return AlgorithmComparison._(List.unmodifiable(results), quantum, workload.length);
+    return AlgorithmComparison._(
+      List.unmodifiable(results),
+      quantum,
+      workload.length,
+    );
   }
 
   List<AlgorithmPerformance> bestFor(ComparisonMetric metric) {
     if (processCount == 0) return const [];
-    final best = performances.map((p) => p.value(metric)).reduce((a, b) =>
-        metric.higherIsBetter ? (a > b ? a : b) : (a < b ? a : b));
-    return performances.where((p) => (p.value(metric) - best).abs() < 1e-9).toList(growable: false);
+    final best = performances
+        .map((p) => p.value(metric))
+        .reduce(
+          (a, b) => metric.higherIsBetter ? (a > b ? a : b) : (a < b ? a : b),
+        );
+    return performances
+        .where((p) => (p.value(metric) - best).abs() < 1e-9)
+        .toList(growable: false);
   }
 }

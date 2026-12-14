@@ -23,8 +23,10 @@ Future<void> _openSimulation(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-int _clock(WidgetTester tester) =>
-    tester.widget<SimulateScreen>(find.byType(SimulateScreen, skipOffstage: false)).snapshot.time;
+int _clock(WidgetTester tester) => tester
+    .widget<SimulateScreen>(find.byType(SimulateScreen, skipOffstage: false))
+    .snapshot
+    .time;
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
@@ -54,22 +56,52 @@ void main() {
     final input = MockData.processes;
     final sjf = Scheduler.run(input, SchedulingAlgorithm.sjf);
     final priority = Scheduler.run(input, SchedulingAlgorithm.priority);
-    expect(readyQueue(SimulationSnapshot.at(input, sjf, 4), sjf, SchedulingAlgorithm.sjf),
-        ['P3', 'P5', 'P2', 'P4']);
-    expect(readyQueue(SimulationSnapshot.at(input, priority, 4), priority, SchedulingAlgorithm.priority),
-        ['P2', 'P4', 'P3', 'P5']);
+    expect(
+      readyQueue(
+        SimulationSnapshot.at(input, sjf, 4),
+        sjf,
+        SchedulingAlgorithm.sjf,
+      ),
+      ['P3', 'P5', 'P2', 'P4'],
+    );
+    expect(
+      readyQueue(
+        SimulationSnapshot.at(input, priority, 4),
+        priority,
+        SchedulingAlgorithm.priority,
+      ),
+      ['P2', 'P4', 'P3', 'P5'],
+    );
   });
 
   test('Round Robin ready queue respects requeue and arrivals', () {
     final input = MockData.processes;
-    final result = Scheduler.run(input, SchedulingAlgorithm.roundRobin, quantum: 2);
-    expect(readyQueue(SimulationSnapshot.at(input, result, 2), result, SchedulingAlgorithm.roundRobin),
-        ['P3', 'P1']);
-    expect(readyQueue(SimulationSnapshot.at(input, result, 4), result, SchedulingAlgorithm.roundRobin),
-        ['P1', 'P4', 'P5', 'P2']);
+    final result = Scheduler.run(
+      input,
+      SchedulingAlgorithm.roundRobin,
+      quantum: 2,
+    );
+    expect(
+      readyQueue(
+        SimulationSnapshot.at(input, result, 2),
+        result,
+        SchedulingAlgorithm.roundRobin,
+      ),
+      ['P3', 'P1'],
+    );
+    expect(
+      readyQueue(
+        SimulationSnapshot.at(input, result, 4),
+        result,
+        SchedulingAlgorithm.roundRobin,
+      ),
+      ['P1', 'P4', 'P5', 'P2'],
+    );
   });
 
-  testWidgets('Play, pause, resume, speed, and reset operate on shared clock', (tester) async {
+  testWidgets('Play, pause, resume, speed, and reset operate on shared clock', (
+    tester,
+  ) async {
     await _openSimulation(tester);
     final play = find.byKey(_play);
     expect(_clock(tester), 0);
@@ -108,7 +140,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Playback stops at completion and replay restarts at zero', (tester) async {
+  testWidgets('Playback stops at completion and replay restarts at zero', (
+    tester,
+  ) async {
     await _openSimulation(tester);
     final play = find.byKey(_play);
     await _tap(tester, find.text('Finish'));
@@ -125,43 +159,83 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Live Gantt fills proportionally and full view exposes future blocks', (tester) async {
-    const input = [
-      ProcessModel(id: 'P1', name: 'First', burstTime: 4, arrivalTime: 0, priority: 1),
-      ProcessModel(id: 'P2', name: 'Second', burstTime: 2, arrivalTime: 0, priority: 2),
-    ];
-    final result = Scheduler.run(input, SchedulingAlgorithm.fcfs);
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: InteractiveGantt(
-      result: result, time: 2, onInspect: () {},
-    ))));
-    final first = find.byKey(const ValueKey('gantt-segment-0'));
-    final second = find.byKey(const ValueKey('gantt-segment-1'));
-    expect(tester.getSize(first).width, 208);
-    expect(second, findsNothing);
-    final fraction = find.ancestor(of: find.byKey(const ValueKey('gantt-fill-0')),
-        matching: find.byType(FractionallySizedBox));
-    expect(tester.widget<FractionallySizedBox>(fraction).widthFactor, 0.5);
-    await _tap(tester, find.text('Full schedule'));
-    expect(tester.getSize(second).width, 104);
-    await _tap(tester, find.text('Live timeline'));
-    expect(second, findsNothing);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'Live Gantt fills proportionally and full view exposes future blocks',
+    (tester) async {
+      const input = [
+        ProcessModel(
+          id: 'P1',
+          name: 'First',
+          burstTime: 4,
+          arrivalTime: 0,
+          priority: 1,
+        ),
+        ProcessModel(
+          id: 'P2',
+          name: 'Second',
+          burstTime: 2,
+          arrivalTime: 0,
+          priority: 2,
+        ),
+      ];
+      final result = Scheduler.run(input, SchedulingAlgorithm.fcfs);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: InteractiveGantt(result: result, time: 2, onInspect: () {}),
+          ),
+        ),
+      );
+      final first = find.byKey(const ValueKey('gantt-segment-0'));
+      final second = find.byKey(const ValueKey('gantt-segment-1'));
+      expect(tester.getSize(first).width, 208);
+      expect(second, findsNothing);
+      final fraction = find.ancestor(
+        of: find.byKey(const ValueKey('gantt-fill-0')),
+        matching: find.byType(FractionallySizedBox),
+      );
+      expect(tester.widget<FractionallySizedBox>(fraction).widthFactor, 0.5);
+      await _tap(tester, find.text('Full schedule'));
+      expect(tester.getSize(second).width, 104);
+      await _tap(tester, find.text('Live timeline'));
+      expect(second, findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
-  testWidgets('Idle block details pause playback and show correct elapsed time', (tester) async {
-    const input = [ProcessModel(id: 'P1', name: 'Late', burstTime: 2, arrivalTime: 3, priority: 1)];
-    final result = Scheduler.run(input, SchedulingAlgorithm.fcfs);
-    var inspected = false;
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: InteractiveGantt(
-      result: result, time: 1, onInspect: () => inspected = true,
-    ))));
-    await tester.tap(find.byKey(const ValueKey('gantt-segment-0')));
-    await tester.pumpAndSettle();
-    expect(inspected, isTrue);
-    expect(find.text('CPU idle'), findsOneWidget);
-    expect(find.text('Elapsed in interval: 1 ms'), findsOneWidget);
-    await tester.tap(find.text('Close'));
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'Idle block details pause playback and show correct elapsed time',
+    (tester) async {
+      const input = [
+        ProcessModel(
+          id: 'P1',
+          name: 'Late',
+          burstTime: 2,
+          arrivalTime: 3,
+          priority: 1,
+        ),
+      ];
+      final result = Scheduler.run(input, SchedulingAlgorithm.fcfs);
+      var inspected = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: InteractiveGantt(
+              result: result,
+              time: 1,
+              onInspect: () => inspected = true,
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(const ValueKey('gantt-segment-0')));
+      await tester.pumpAndSettle();
+      expect(inspected, isTrue);
+      expect(find.text('CPU idle'), findsOneWidget);
+      expect(find.text('Elapsed in interval: 1 ms'), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

@@ -69,7 +69,7 @@ class ProcessManagerApp extends StatefulWidget {
 }
 
 class _ProcessManagerAppState extends State<ProcessManagerApp> {
-  ThemeMode _themeMode = ThemeMode.light;
+  ThemeMode _themeMode = ThemeMode.dark;
 
   void _toggleTheme() {
     setState(() {

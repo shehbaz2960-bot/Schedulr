@@ -1,0 +1,29 @@
+SCHEDULR WINDOWS AGENT | 1.0.0
+
+This read-only agent connects an authorized Windows PC to the Schedulr
+web or Android dashboard. It does not execute remote commands.
+
+1. Sign in to Schedulr and open System Monitor > Connect Windows PC.
+2. Generate a one-time pairing code. If already paired, skip this step.
+3. Open Schedulr Windows Agent. Review the consent notice, enter the code,
+   and click Pair this PC. Pairing another device for the same Schedulr
+   account replaces the existing device.
+4. Enable process sharing only if you want Task Monitor to receive
+   executable names, PIDs, creation times and resource usage.
+5. Start monitoring and check for successful cloud uploads.
+6. Click Stop monitoring or close the agent when finished.
+
+The optional Windows sign-in shortcut opens the agent window. It does
+not automatically begin uploading data. Consent and process sharing are
+controlled in the agent. Keep only one agent running at a time.
+
+Uninstallation: stop and close all agent windows. To revoke the device
+credential, disconnect it in the Schedulr dashboard first. Then remove
+Schedulr Windows Agent under Windows Settings > Apps > Installed apps.
+The installer deliberately does not erase Windows Credential Manager
+entries, which may be shared with your developer or portable agent.
+If desired, remove the Schedulr Monitoring Agent credential for your
+Supabase project from Windows Credential Manager after disconnecting.
+
+The installer includes the public project URL and publishable key only.
+No private device tokens or passwords are included.

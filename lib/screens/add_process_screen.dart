@@ -93,7 +93,9 @@ class _AddProcessScreenState extends State<AddProcessScreen> {
                   icon: Icons.add_task_rounded,
                   actions: [
                     IconButton.filledTonal(
-                      tooltip: widget.isDark ? 'Use light theme' : 'Use dark theme',
+                      tooltip: widget.isDark
+                          ? 'Use light theme'
+                          : 'Use dark theme',
                       onPressed: widget.onToggleTheme,
                       icon: Icon(
                         widget.isDark
@@ -137,7 +139,8 @@ class _AddProcessScreenState extends State<AddProcessScreen> {
                           hint: 'e.g. Web Browser',
                           icon: Icons.label_outline_rounded,
                           keyboardType: TextInputType.text,
-                          validator: (value) => value == null || value.trim().isEmpty
+                          validator: (value) =>
+                              value == null || value.trim().isEmpty
                               ? 'Enter a process name'
                               : null,
                         ),
@@ -161,7 +164,10 @@ class _AddProcessScreenState extends State<AddProcessScreen> {
                                 hint: '5',
                                 icon: Icons.timer_outlined,
                                 suffix: 'ms',
-                                validator: (value) => _numberValidator(value, max: Scheduler.maxTotalBurst),
+                                validator: (value) => _numberValidator(
+                                  value,
+                                  max: Scheduler.maxTotalBurst,
+                                ),
                               ),
                               _Field(
                                 controller: _priority,

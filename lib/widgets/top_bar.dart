@@ -21,28 +21,27 @@ class TopBar extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Container(
-          width: 48,
-          height: 48,
+          width: 50,
+          height: 50,
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [AppTheme.primary, AppTheme.secondary],
-            ),
-            borderRadius: BorderRadius.circular(15),
+            gradient: AppTheme.brandGradient,
+            borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: AppTheme.primary.withValues(alpha: 0.18),
-                blurRadius: 14,
-                offset: const Offset(0, 6),
+                color: AppTheme.primary.withValues(
+                  alpha: theme.brightness == Brightness.dark ? 0.25 : 0.16,
+                ),
+                blurRadius: 22,
+                offset: const Offset(0, 8),
               ),
             ],
           ),
-          child: Icon(icon, color: Colors.white, size: 24),
+          child: Icon(icon, color: Colors.white, size: 25),
         ),
-        const SizedBox(width: 14),
+        const SizedBox(width: 15),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -51,18 +50,19 @@ class TopBar extends StatelessWidget {
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleLarge?.copyWith(
+                style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w800,
-                  letterSpacing: -0.35,
+                  letterSpacing: -0.65,
                 ),
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: 4),
               Text(
                 subtitle,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
+                  height: 1.35,
                 ),
               ),
             ],
@@ -70,7 +70,11 @@ class TopBar extends StatelessWidget {
         ),
         if (actions.isNotEmpty) ...[
           const SizedBox(width: 12),
-          ...actions,
+          Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: actions,
+          ),
         ],
       ],
     );

@@ -1,52 +1,197 @@
-# Schedulr — Supabase edition
+# Schedulr
 
-Technical single-CPU scheduling simulator (Android/web). This edition replaces the Phase 6 MySQL schema and Phase 7 Node/Express backend with hosted PostgreSQL, Supabase Auth and the Supabase Data API. The eight scheduling algorithms, simulation playback, Gantt chart, comparison charts, sequential process labels and offline test mode are retained. The original Phase 7 ZIP remains the MySQL backup; no existing database records were imported.
+**CPU scheduling simulation and live Windows system monitoring**
 
-## 1. Create the database
+Schedulr is an Operating Systems semester project built with Flutter, Supabase and Python. It combines an interactive CPU scheduling simulator with read-only Windows system monitoring, accessible through a web application and an Android app.
 
-1. Create a new Supabase project at https://supabase.com/dashboard. Choose a nearby available region and a strong database password. Wait for the project to be ready; never put the database password into Flutter.
-2. In the project SQL Editor, create a new query. Open `supabase/migrations/001_initial_schema.sql` in VS Code, copy its **contents** into the SQL Editor and run the entire script once. It creates nine public tables, row-level security policies and two workspace RPCs in a single transaction. If the import fails, inspect the error before trying again; do not drop existing tables.
-3. Run `supabase/tests/01_schema_checks.sql`. Expect nine PASS table rows and one PASS RPC check in separate results. Optionally run `02_workspace_isolation.sql` in its entirety: it inserts temporary Auth fixtures, tests real role policies and workspace behavior, then rolls back. Do not run individual lines of that fixture script.
-4. In Table Editor, confirm the nine public tables have RLS enabled. Supabase Auth manages its own internal tables; do not create a public password, OTP or session table.
+[Live Web Application](https://schedulr-theta-rose.vercel.app) · [GitHub Releases](https://github.com/shehbaz2960-bot/Schedulr/releases)
 
-## 2. Configure Supabase Auth
+## Features
 
-Enable the Email provider, email/password sign-up, and **Confirm email** in Authentication settings. Set the minimum password length to eight or more. The app supports six-digit signup confirmation codes. To use these with real testers, configure custom SMTP under Authentication settings (e.g. a transactional provider and a verified sender). In Email Templates -> Confirm signup use a simple template containing `{{ .Token }}` rather than a confirmation link; set email OTP expiration to 300 seconds if available and keep the OTP length at six. New free projects using the default provider may not be able to customize templates. Default SMTP is restricted to project-team email addresses; it cannot serve arbitrary APK testers. See https://supabase.com/docs/guides/auth/auth-smtp and https://supabase.com/docs/guides/auth/auth-email-templates.
+### CPU scheduling simulator
 
-For the first database/SDK smoke test, you can create a test user in Authentication -> Users with a confirmed email (only for your own testing), then sign in with that account. Do not turn off email confirmation for the final build. This release includes the basic sign-in, signup, code verification, resend and sign-out screens, not password recovery or profile editing yet.
+- Create and manage processes with configurable scheduling parameters.
+- Explore execution through interactive Gantt charts and playback.
+- Analyze waiting, turnaround, response and completion times, CPU utilization and throughput.
+- Compare algorithms, save workloads and review simulation history.
 
-## 3. Configure Flutter
+| Algorithm | Scheduling policy |
+| --- | --- |
+| FCFS | First Come, First Served |
+| SJF | Shortest Job First (non-preemptive) |
+| SRTF | Shortest Remaining Time First |
+| RR | Round Robin |
+| Priority | Non-preemptive priority scheduling |
+| Preemptive Priority | Priority scheduling with preemption |
+| MLQ | Multilevel Queue |
+| MLFQ | Multilevel Feedback Queue |
 
-From the project root, in Windows PowerShell:
+### Live Windows monitoring
 
-```powershell
-flutter pub get
-flutter analyze
-flutter test
-Copy-Item supabase.config.example.json supabase.config.json
-code supabase.config.json
+- Observe CPU, RAM, disk, network and per-core CPU activity.
+- View recent telemetry graphs and top processes.
+- Track individual processes, application groups and upcoming applications.
+- Import process or application identities into the simulator and assign hypothetical scheduling parameters.
+- Access telemetry remotely from web and Android.
+
+### Cloud and accounts
+
+- Authentication, email verification, OTP login and password recovery.
+- Cloud synchronization, saved workloads and simulation history.
+- Short-lived, single-use device pairing codes.
+- User-isolated database access through Row Level Security (RLS).
+- Dark and light themes.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    W[Flutter Web - Vercel] <--> S[Supabase Auth and API]
+    A[Flutter Android] <--> S
+    S <--> D[(PostgreSQL)]
+    P[Windows Agent - Python] -->|Authorized telemetry| S
+    O[Windows processes and resources] -->|Read-only measurements| P
 ```
 
-Get the project URL and **publishable** key (starts with `sb_publishable_`) from the project's Connect panel or Settings -> API Keys. Replace both placeholders and save. Do not put `sb_secret_`, service-role keys, SMTP credentials, database passwords, or access tokens in the app. The example configuration intentionally contains no credentials. The generated `supabase.config.json` is ignored by Git; the publishable key is intended for clients, and RLS is the security boundary.
+Flutter clients perform scheduling simulations. The Windows agent collects actual resource measurements and sends selected telemetry to Supabase using a paired device credential. The clients access authorized data through the shared cloud backend.
+
+## Getting started
+
+### Web
+
+Open the [live application](https://schedulr-theta-rose.vercel.app), sign in or create an account, and begin creating scheduling workloads.
+
+### Android
+
+Download the APK from [GitHub Releases](https://github.com/shehbaz2960-bot/Schedulr/releases) once the release assets are published. Install it from the trusted download source and sign in. Use the same account on web and Android to access your shared workspace.
+
+### Windows Agent
+
+1. Download `SchedulrAgent-Setup.exe` from GitHub Releases once published.
+2. Install and open the Windows Agent.
+3. Sign in to Schedulr on web or Android and open the monitoring device connection screen.
+4. Generate a one-time pairing code and enter it into the Windows Agent.
+5. Confirm authorization and consent, then pair the computer.
+6. Optionally enable process details sharing for Task Monitor.
+7. Select **Start monitoring** and view the telemetry in Schedulr.
+
+Keep the agent running and connected to the internet for live monitoring. Your phone and PC do not need to share the same Wi-Fi network. Stop monitoring whenever you want to discontinue telemetry collection.
+
+The APK and installer are intended for direct distribution and academic testing, not app-store or code-signed production distribution.
+
+## Technology stack
+
+| Layer | Technology |
+| --- | --- |
+| Application | Flutter, Dart |
+| Cloud backend | Supabase Auth and API |
+| Database | PostgreSQL |
+| Database access control | Row Level Security |
+| System monitoring | Python, psutil |
+| Windows agent GUI | Tkinter |
+| Executable and installer | PyInstaller, Inno Setup |
+| Web hosting | Vercel |
+| Version control | Git, GitHub |
+
+## Repository structure
+
+```text
+lib/                   Flutter application source
+  cloud/               Cloud integration and workspace services
+  data/                Scheduling engine and simulation data
+  models/              Application data models
+  screens/             User interface screens
+  theme/               Visual styling
+  widgets/             Reusable components
+monitor_agent/         Windows agent, build scripts and tests
+  installer/           Installer preparation and Inno Setup source
+supabase/
+  migrations/          Database migrations
+  tests/               Database and access-control tests
+test/                  Flutter automated tests
+docs/                  Development documentation
+android/               Android platform project
+web/                   Web platform project
+```
+
+## Developer setup
+
+Install Flutter and Git. Android builds require the Android SDK and accepted licenses. Agent development requires Python on Windows; installer compilation requires Inno Setup.
+
+```powershell
+git clone https://github.com/shehbaz2960-bot/Schedulr.git
+cd Schedulr
+flutter pub get
+```
+
+### Supabase configuration
+
+For a separate backend, review and apply the SQL files in `supabase/migrations/` in numerical order to a new Supabase project. Configure email authentication, OTP templates, email delivery and authentication redirect URLs. Do not replay the initial schema over an already configured production project.
+
+Create the local configuration file:
+
+```powershell
+Copy-Item supabase.config.example.json supabase.config.json
+```
+
+Set the project URL and client publishable key in the configuration:
+
+```json
+{
+  "SUPABASE_URL": "https://YOUR-PROJECT.supabase.co",
+  "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_YOUR_KEY"
+}
+```
+
+Never put a service-role key, secret API key, SMTP password or device credential in a Flutter client or commit local credentials to Git.
+
+### Run locally
 
 ```powershell
 flutter run -d chrome --dart-define-from-file=supabase.config.json
 ```
 
-Running `flutter run -d chrome` **without** defines starts the original offline mock-data mode for regression tests. A configured build starts the authentication gate and requires a session. If a configuration value is invalid, it displays an initialization error. For future APK builds use `flutter build apk --release --dart-define-from-file=supabase.config.json` (release signing and device testing still pending).
+### Build web and Android
 
-## 4. Test cloud integration
+```powershell
+flutter build web --release --dart-define-from-file=supabase.config.json
+flutter build apk --release --dart-define-from-file=supabase.config.json
+```
 
-- Sign in with the confirmed test user. A new account starts with the five sample processes until its first cloud save.
-- Edit, add or delete processes. Use **Save** in the cloud toolbar to commit the working list. Reload loads the last saved list and clears simulation/comparison state; it asks before discarding unsaved changes. Save preserves existing stable database IDs, with P1/P2 labels derived from list order. Saved empty lists remain empty.
-- Close/reopen and sign in if needed. Confirm the saved list persists. Sign in on a second device with the same account, reload and check that the same data appears. Concurrent saves using the app are revision-checked; on conflict, reload first. There is no automatic sync or offline cache in this phase.
-- Create a second test account. Confirm it cannot see the first account's list. Test deletion/renumbering, empty list, invalid combined burst time and failed network requests. Inspect database rows in Table Editor using your admin dashboard, not a privileged client key.
-- After SMTP configuration, test real signup, invalid/expired code, resend and verification on a separate email address. Repeat all simulator tests and mobile layout tests.
+Web output: `build/web/`
 
-## Schema and remaining scope
+Android output: `build/app/outputs/flutter-apk/app-release.apk`
 
-`profiles`, `user_preferences`, `scenarios`, `processes`, `simulation_batches`, `simulation_inputs`, `simulation_runs`, `simulation_metrics`, `gantt_segments` reference `auth.users` directly or through owned parents. RLS policies restrict all nine public tables to their owner. The workspace RPCs are security-invoker, granted only to authenticated users and use a transaction and revision checks. Original scheduling constraints and history relationships were translated from MySQL to PostgreSQL. Profiles/preferences and history tables are prepared but not wired into the UI yet; history save/restore, profile editing, password reset, export, secure-storage hardening, final APK signing, and full device testing remain later phases. History APIs should validate complete results and save atomically in a later phase; the prepared tables alone do not enforce all scheduling invariants or immutability. The current RPC checks revision for saves performed through the application; direct Data API writes to one's own rows are not revision-checked.
+### Run the Windows Agent from source
 
-## Verification status
+From the repository root on Windows:
 
-Source changes and archive were statically checked. No hosted Supabase project was created or modified, and Flutter/Dart/PostgreSQL were not available in the editing environment. Run the SQL tests and Flutter analyzer/tests locally before using the app. The original 111 Flutter tests remain unchanged; three serialization tests were added (114 expected, not yet executed). `flutter pub get` must update the existing lockfile to include the new SDK.
+```powershell
+py -m venv monitor_agent\.venv
+.\monitor_agent\.venv\Scripts\python.exe -m pip install -r .\monitor_agent\requirements.txt
+.\monitor_agent\.venv\Scripts\python.exe .\monitor_agent\gui_agent.py
+```
+
+For executable and installer packaging, refer to `monitor_agent/README.md` and `monitor_agent/installer/BUILD-README.txt`.
+
+### Testing
+
+```powershell
+flutter analyze
+flutter test
+```
+
+Python agent tests are located in `monitor_agent/`. SQL checks in `supabase/tests/` cover the schema, workspace isolation, monitoring security, workload storage, application and task monitoring, and device pairing. Review these scripts before running them in a suitable test environment.
+
+## Security, privacy and limitations
+
+- Monitoring requires authorization and is read-only. The agent does not remotely execute commands, terminate processes or control Windows scheduling.
+- Process sharing is optional. Share process information only on computers you are authorized to monitor.
+- Device credentials are stored using Windows credential storage. Pairing codes expire and are intended for single use.
+- Scheduling results are simulations. Importing a live application does not recreate Windows scheduling decisions or predict its future CPU burst.
+- System-wide network measurements do not represent exact individual download completion percentages. Process readings are subject to operating-system access restrictions and sampling limitations.
+- Live remote telemetry requires an active, connected Windows Agent.
+
+## Project purpose
+
+Schedulr demonstrates operating-system scheduling concepts, performance analysis, real resource observation, secure cloud integration and cross-platform development in one academic project.

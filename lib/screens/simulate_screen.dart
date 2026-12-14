@@ -15,6 +15,8 @@ import '../widgets/top_bar.dart';
 class SimulateScreen extends StatefulWidget {
   final List<ProcessModel> processes;
   final ValueChanged<SchedulingResult?> onResultChanged;
+  final Future<void> Function(SchedulingAlgorithm, int, SchedulingResult)?
+  onSaveResult;
   final SchedulingResult? result;
   final SimulationSnapshot snapshot;
   final ValueChanged<int> onTimeChanged;
@@ -26,6 +28,7 @@ class SimulateScreen extends StatefulWidget {
     super.key,
     required this.processes,
     required this.onResultChanged,
+    this.onSaveResult,
     required this.result,
     required this.snapshot,
     required this.onTimeChanged,
@@ -43,6 +46,7 @@ class _SimulateScreenState extends State<SimulateScreen> {
   int quantum = 2;
   SchedulingResult? get result => widget.result;
   Timer? _timer;
+  bool _savingResult = false;
   double _speed = 1;
   bool get _playing => _timer != null;
 
@@ -70,19 +74,18 @@ class _SimulateScreenState extends State<SimulateScreen> {
       widget.onTimeChanged(0);
     }
     setState(() {
-      _timer = Timer.periodic(
-        Duration(milliseconds: (500 / _speed).round()),
-        (timer) {
-          if (!mounted || !widget.isActive || !identical(result, schedule)) {
-            timer.cancel();
-            if (mounted) _pause();
-            return;
-          }
-          next++;
-          widget.onTimeChanged(next);
-          if (next >= schedule.totalTime) _pause();
-        },
-      );
+      _timer = Timer.periodic(Duration(milliseconds: (500 / _speed).round()), (
+        timer,
+      ) {
+        if (!mounted || !widget.isActive || !identical(result, schedule)) {
+          timer.cancel();
+          if (mounted) _pause();
+          return;
+        }
+        next++;
+        widget.onTimeChanged(next);
+        if (next >= schedule.totalTime) _pause();
+      });
     });
   }
 
@@ -182,9 +185,39 @@ class _SimulateScreenState extends State<SimulateScreen> {
       widget.onResultChanged(calculated);
     } on ArgumentError catch (error) {
       widget.onResultChanged(null);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message.toString())),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message.toString())));
+    }
+  }
+
+  Future<void> _saveResult() async {
+    final schedule = result;
+    if (schedule == null ||
+        schedule.totalTime == 0 ||
+        _savingResult ||
+        widget.onSaveResult == null) {
+      return;
+    }
+    setState(() => _savingResult = true);
+    try {
+      await widget.onSaveResult!(algorithm, quantum, schedule);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Simulation saved to history')),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not save simulation. Check connection and try again.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _savingResult = false);
     }
   }
 
@@ -195,8 +228,9 @@ class _SimulateScreenState extends State<SimulateScreen> {
 
   void _changeQuantum(double value) {
     setState(() => quantum = value.round());
-    if (result != null && (algorithm == SchedulingAlgorithm.roundRobin ||
-        algorithm == SchedulingAlgorithm.multilevelQueue)) {
+    if (result != null &&
+        (algorithm == SchedulingAlgorithm.roundRobin ||
+            algorithm == SchedulingAlgorithm.multilevelQueue)) {
       _runSimulation();
     }
   }
@@ -220,7 +254,9 @@ class _SimulateScreenState extends State<SimulateScreen> {
                   icon: Icons.play_circle_fill_rounded,
                   actions: [
                     IconButton.filledTonal(
-                      tooltip: widget.isDark ? 'Use light theme' : 'Use dark theme',
+                      tooltip: widget.isDark
+                          ? 'Use light theme'
+                          : 'Use dark theme',
                       onPressed: widget.onToggleTheme,
                       icon: Icon(
                         widget.isDark
@@ -245,7 +281,9 @@ class _SimulateScreenState extends State<SimulateScreen> {
                                 width: 38,
                                 height: 38,
                                 decoration: BoxDecoration(
-                                  color: AppTheme.primary.withValues(alpha: 0.10),
+                                  color: AppTheme.primary.withValues(
+                                    alpha: 0.10,
+                                  ),
                                   borderRadius: BorderRadius.circular(11),
                                 ),
                                 child: const Icon(
@@ -261,16 +299,20 @@ class _SimulateScreenState extends State<SimulateScreen> {
                                   children: [
                                     Text(
                                       'Scheduling algorithm',
-                                      style: theme.textTheme.titleMedium?.copyWith(
-                                        fontWeight: FontWeight.w800,
-                                      ),
+                                      style: theme.textTheme.titleMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w800,
+                                          ),
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
                                       algorithmDescription,
-                                      style: theme.textTheme.bodySmall?.copyWith(
-                                        color: theme.colorScheme.onSurfaceVariant,
-                                      ),
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: theme
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
                                     ),
                                   ],
                                 ),
@@ -303,19 +345,32 @@ class _SimulateScreenState extends State<SimulateScreen> {
                               ),
                               DropdownMenuItem(
                                 value: SchedulingAlgorithm.srtf,
-                                child: Text('SRTF · Shortest Remaining Time', overflow: TextOverflow.ellipsis),
+                                child: Text(
+                                  'SRTF · Shortest Remaining Time',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                               DropdownMenuItem(
                                 value: SchedulingAlgorithm.preemptivePriority,
-                                child: Text('Preemptive Priority', overflow: TextOverflow.ellipsis),
+                                child: Text(
+                                  'Preemptive Priority',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                               DropdownMenuItem(
                                 value: SchedulingAlgorithm.multilevelQueue,
-                                child: Text('MLQ · Multilevel Queue', overflow: TextOverflow.ellipsis),
+                                child: Text(
+                                  'MLQ · Multilevel Queue',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                               DropdownMenuItem(
-                                value: SchedulingAlgorithm.multilevelFeedbackQueue,
-                                child: Text('MLFQ · Multilevel Feedback Queue', overflow: TextOverflow.ellipsis),
+                                value:
+                                    SchedulingAlgorithm.multilevelFeedbackQueue,
+                                child: Text(
+                                  'MLFQ · Multilevel Feedback Queue',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                             ],
                             onChanged: (value) {
@@ -323,7 +378,8 @@ class _SimulateScreenState extends State<SimulateScreen> {
                             },
                           ),
                           if (algorithm == SchedulingAlgorithm.roundRobin ||
-                              algorithm == SchedulingAlgorithm.multilevelQueue) ...[
+                              algorithm ==
+                                  SchedulingAlgorithm.multilevelQueue) ...[
                             const SizedBox(height: 15),
                             Row(
                               children: [
@@ -340,7 +396,9 @@ class _SimulateScreenState extends State<SimulateScreen> {
                                     vertical: 5,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppTheme.primary.withValues(alpha: 0.09),
+                                    color: AppTheme.primary.withValues(
+                                      alpha: 0.09,
+                                    ),
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Text(
@@ -408,8 +466,9 @@ class _SimulateScreenState extends State<SimulateScreen> {
                             GradientButton(
                               text: 'Run Simulation',
                               icon: Icons.play_arrow_rounded,
-                              onPressed:
-                                  widget.processes.isEmpty ? null : _runSimulation,
+                              onPressed: widget.processes.isEmpty
+                                  ? null
+                                  : _runSimulation,
                             ),
                           ],
                         ),
@@ -440,6 +499,16 @@ class _SimulateScreenState extends State<SimulateScreen> {
                   const SizedBox(height: 20),
                   _EmptySimulation(processCount: widget.processes.length),
                 ] else ...[
+                  if (widget.onSaveResult != null) ...[
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: _savingResult ? null : _saveResult,
+                      icon: const Icon(Icons.save_outlined),
+                      label: Text(
+                        _savingResult ? 'Saving result…' : 'Save result',
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 20),
                   _SimulationClock(
                     snapshot: widget.snapshot,
@@ -510,7 +579,8 @@ class _SimulateScreenState extends State<SimulateScreen> {
                       final columns = constraints.maxWidth >= 900 ? 4 : 2;
                       final gap = 12.0;
                       final width =
-                          (constraints.maxWidth - gap * (columns - 1)) / columns;
+                          (constraints.maxWidth - gap * (columns - 1)) /
+                          columns;
 
                       return Wrap(
                         spacing: gap,
@@ -519,21 +589,24 @@ class _SimulateScreenState extends State<SimulateScreen> {
                           _ResultMetric(
                             width: width,
                             title: 'Avg. waiting',
-                            value: '${result!.averageWaiting.toStringAsFixed(2)} ms',
+                            value:
+                                '${result!.averageWaiting.toStringAsFixed(2)} ms',
                             icon: Icons.hourglass_bottom_rounded,
                             color: AppTheme.primary,
                           ),
                           _ResultMetric(
                             width: width,
                             title: 'Avg. turnaround',
-                            value: '${result!.averageTurnaround.toStringAsFixed(2)} ms',
+                            value:
+                                '${result!.averageTurnaround.toStringAsFixed(2)} ms',
                             icon: Icons.speed_rounded,
                             color: AppTheme.info,
                           ),
                           _ResultMetric(
                             width: width,
                             title: 'CPU utilization',
-                            value: '${result!.cpuUtilization.toStringAsFixed(1)}%',
+                            value:
+                                '${result!.cpuUtilization.toStringAsFixed(1)}%',
                             icon: Icons.memory_rounded,
                             color: AppTheme.success,
                             progress: result!.cpuUtilization / 100,
@@ -541,7 +614,8 @@ class _SimulateScreenState extends State<SimulateScreen> {
                           _ResultMetric(
                             width: width,
                             title: 'Idle / total time',
-                            value: '${result!.idleTime} / ${result!.totalTime} ms',
+                            value:
+                                '${result!.idleTime} / ${result!.totalTime} ms',
                             icon: Icons.timelapse_rounded,
                             color: AppTheme.warning,
                           ),
@@ -570,7 +644,10 @@ class _SimulateScreenState extends State<SimulateScreen> {
                   ),
                   const SizedBox(height: 12),
                   GlassCard(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
                     child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: DataTable(
@@ -724,7 +801,9 @@ class _EmptySimulation extends StatelessWidget {
             ),
             const SizedBox(height: 13),
             Text(
-              processCount == 0 ? 'No processes to simulate' : 'Ready to simulate',
+              processCount == 0
+                  ? 'No processes to simulate'
+                  : 'Ready to simulate',
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w800,
               ),
@@ -745,7 +824,6 @@ class _EmptySimulation extends StatelessWidget {
     );
   }
 }
-
 
 /// Playback controls use the shared clock; the scheduler remains immutable.
 class _SimulationClock extends StatelessWidget {
@@ -773,7 +851,9 @@ class _SimulationClock extends StatelessWidget {
   Widget build(BuildContext context) {
     final time = snapshot.time;
     final total = snapshot.totalTime;
-    final completed = snapshot.processes.where((p) => p.status == ProcessStatus.completed);
+    final completed = snapshot.processes.where(
+      (p) => p.status == ProcessStatus.completed,
+    );
     final completedIds = completed.map((p) => p.id).join(', ');
     ProcessModel? running;
     for (final process in snapshot.processes) {
@@ -791,10 +871,14 @@ class _SimulationClock extends StatelessWidget {
         children: [
           Text('Simulation clock', style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
-          Text('Time: $time / $total ms · CPU: $cpu',
-              key: const ValueKey('simulation-clock')),
+          Text(
+            'Time: $time / $total ms · CPU: $cpu',
+            key: const ValueKey('simulation-clock'),
+          ),
           if (running != null)
-            Text('${running.name} · Remaining burst: ${running.remainingTime} ms'),
+            Text(
+              '${running.name} · Remaining burst: ${running.remainingTime} ms',
+            ),
           const SizedBox(height: 8),
           if (total > 0)
             Slider(
@@ -803,7 +887,8 @@ class _SimulationClock extends StatelessWidget {
               divisions: total <= 200 ? total : null,
               label: '$time ms',
               onChanged: (value) => onTimeChanged(value.round()),
-              semanticFormatterCallback: (value) => '${value.round()} milliseconds',
+              semanticFormatterCallback: (value) =>
+                  '${value.round()} milliseconds',
             ),
           Wrap(
             spacing: 8,
@@ -812,13 +897,33 @@ class _SimulationClock extends StatelessWidget {
               FilledButton.icon(
                 key: const ValueKey('playback-toggle'),
                 onPressed: total == 0 ? null : (playing ? onPause : onPlay),
-                icon: Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
-                label: Text(playing ? 'Pause' : (time == 0 ? 'Play' : (time == total ? 'Replay' : 'Resume'))),
+                icon: Icon(
+                  playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                ),
+                label: Text(
+                  playing
+                      ? 'Pause'
+                      : (time == 0
+                            ? 'Play'
+                            : (time == total ? 'Replay' : 'Resume')),
+                ),
               ),
-              OutlinedButton(onPressed: time > 0 || playing ? () => onTimeChanged(0) : null, child: const Text('Reset clock')),
-              OutlinedButton(onPressed: time > 0 ? () => onTimeChanged(time - 1) : null, child: const Text('Previous ms')),
-              FilledButton.tonal(onPressed: time < total ? () => onTimeChanged(time + 1) : null, child: const Text('Next ms')),
-              OutlinedButton(onPressed: time < total ? () => onTimeChanged(total) : null, child: const Text('Finish')),
+              OutlinedButton(
+                onPressed: time > 0 || playing ? () => onTimeChanged(0) : null,
+                child: const Text('Reset clock'),
+              ),
+              OutlinedButton(
+                onPressed: time > 0 ? () => onTimeChanged(time - 1) : null,
+                child: const Text('Previous ms'),
+              ),
+              FilledButton.tonal(
+                onPressed: time < total ? () => onTimeChanged(time + 1) : null,
+                child: const Text('Next ms'),
+              ),
+              OutlinedButton(
+                onPressed: time < total ? () => onTimeChanged(total) : null,
+                child: const Text('Finish'),
+              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -837,10 +942,17 @@ class _SimulationClock extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Text('Ready queue (${readyIds.length}): ${readyIds.isEmpty ? '—' : readyIds.join(' → ')}'),
-          Text('Completed processes (${completed.length}): ${completedIds.isEmpty ? '—' : completedIds}'),
+          Text(
+            'Ready queue (${readyIds.length}): ${readyIds.isEmpty ? '—' : readyIds.join(' → ')}',
+          ),
+          Text(
+            'Completed processes (${completed.length}): ${completedIds.isEmpty ? '—' : completedIds}',
+          ),
           const SizedBox(height: 6),
-          Text('1× advances 1 simulated ms every 500 real ms. The ready queue shows current dispatch order; future arrivals may change dispatch order. I/O blocking is not modeled.', style: theme.textTheme.bodySmall),
+          Text(
+            '1× advances 1 simulated ms every 500 real ms. The ready queue shows current dispatch order; future arrivals may change dispatch order. I/O blocking is not modeled.',
+            style: theme.textTheme.bodySmall,
+          ),
         ],
       ),
     );

@@ -199,19 +199,24 @@ void main() {
     },
   );
 
-  testWidgets('Sample workload loads only when explicitly requested', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(1280, 900));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final repository = _MemoryWorkspace();
-    await tester.pumpWidget(_workspace(repository));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Load Sample Workload'));
-    await tester.pumpAndSettle();
-    expect(repository.current.processes.length, 5);
-    expect(repository.saves, 1);
-    expect(find.text('Load Sample Workload'), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'New workspace guides users to manual creation without sample data',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1280, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final repository = _MemoryWorkspace();
+      await tester.pumpWidget(_workspace(repository));
+      await tester.pumpAndSettle();
+      expect(find.text('Load Sample Workload'), findsNothing);
+      expect(find.text('Get started'), findsOneWidget);
+      expect(repository.current.processes, isEmpty);
+      expect(repository.saves, 0);
+      await tester.tap(find.byKey(const ValueKey('overview-create-process')));
+      await tester.pumpAndSettle();
+      expect(find.byType(AddProcessScreen), findsOneWidget);
+      expect(repository.current.processes, isEmpty);
+      expect(repository.saves, 0);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

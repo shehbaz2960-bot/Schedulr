@@ -28,7 +28,9 @@ class SimulationSnapshot {
     int requestedTime,
   ) {
     final total = schedule?.totalTime ?? 0;
-    final time = requestedTime < 0 ? 0 : (requestedTime > total ? total : requestedTime);
+    final time = requestedTime < 0
+        ? 0
+        : (requestedTime > total ? total : requestedTime);
     final executed = <String, int>{};
     final lastEnd = <String, int>{};
     String? runningId;
@@ -38,8 +40,11 @@ class SimulationSnapshot {
       if (segment.processId == Scheduler.idleProcessId) continue;
       final end = segment.end < time ? segment.end : time;
       if (end > segment.start) {
-        executed.update(segment.processId, (value) => value + end - segment.start,
-            ifAbsent: () => end - segment.start);
+        executed.update(
+          segment.processId,
+          (value) => value + end - segment.start,
+          ifAbsent: () => end - segment.start,
+        );
         lastEnd[segment.processId] = end;
       }
       if (segment.start <= time && time < segment.end) {
@@ -52,10 +57,10 @@ class SimulationSnapshot {
       final status = process.arrivalTime > time
           ? ProcessStatus.notArrived
           : remaining == 0
-              ? ProcessStatus.completed
-              : runningId == process.id
-                  ? ProcessStatus.running
-                  : ProcessStatus.ready;
+          ? ProcessStatus.completed
+          : runningId == process.id
+          ? ProcessStatus.running
+          : ProcessStatus.ready;
       return ProcessModel(
         id: process.id,
         databaseId: process.databaseId,
