@@ -13,6 +13,10 @@ class HomeScreen extends StatelessWidget {
   final SchedulingResult? lastResult;
   final int simulationTime;
   final VoidCallback onViewProcesses;
+  final VoidCallback? onAddProcess;
+  final VoidCallback? onOpenMonitor;
+  final VoidCallback? onOpenWorkloads;
+  final bool showGettingStarted;
   final VoidCallback onSimulation;
   final VoidCallback onToggleTheme;
   final bool isDark;
@@ -23,6 +27,10 @@ class HomeScreen extends StatelessWidget {
     required this.lastResult,
     required this.simulationTime,
     required this.onViewProcesses,
+    this.onAddProcess,
+    this.onOpenMonitor,
+    this.onOpenWorkloads,
+    this.showGettingStarted = false,
     required this.onSimulation,
     required this.onToggleTheme,
     required this.isDark,
@@ -41,27 +49,38 @@ class HomeScreen extends StatelessWidget {
 
     return SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+        padding: const EdgeInsets.fromLTRB(26, 24, 26, 36),
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1240),
+            constraints: const BoxConstraints(maxWidth: 1320),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 TopBar(
                   title: 'Dashboard',
-                  subtitle: 'Your process scheduling workspace',
+                  subtitle: showGettingStarted
+                      ? 'Monitor your Windows computer or simulate a workload'
+                      : 'Your process scheduling workspace',
                   icon: Icons.space_dashboard_rounded,
                   actions: [
-                    _ThemeButton(
-                      isDark: isDark,
-                      onPressed: onToggleTheme,
-                    ),
+                    _ThemeButton(isDark: isDark, onPressed: onToggleTheme),
                   ],
                 ),
+                if (showGettingStarted) ...[
+                  const SizedBox(height: 20),
+                  _GettingStarted(
+                    empty: processes.isEmpty,
+                    onAddProcess: onAddProcess,
+                    onOpenMonitor: onOpenMonitor,
+                    onOpenWorkloads: onOpenWorkloads,
+                    onViewProcesses: onViewProcesses,
+                  ),
+                ],
                 const SizedBox(height: 28),
                 _SectionHeader(
-                  title: 'System overview',
+                  title: showGettingStarted
+                      ? 'Simulation overview'
+                      : 'System overview',
                   subtitle: lastResult == null
                       ? 'Before simulation · time 0 ms'
                       : 'Simulation snapshot · time $simulationTime ms',
@@ -92,7 +111,9 @@ class HomeScreen extends StatelessWidget {
                           value: '$running',
                           icon: Icons.bolt_rounded,
                           color: AppTheme.success,
-                          detail: running == 1 ? 'Active process' : 'Active processes',
+                          detail: running == 1
+                              ? 'Active process'
+                              : 'Active processes',
                         ),
                         _StatCard(
                           width: width,
@@ -119,116 +140,123 @@ class HomeScreen extends StatelessWidget {
                   },
                 ),
                 const SizedBox(height: 24),
-                 LayoutBuilder(
-                   builder: (context, constraints) {
-                    final wide = constraints.maxWidth >= 850;
-                     final distribution = _DistributionCard(
-                      processes: processes,
-                       running: running,
-                       ready: ready,
-                       notArrived: notArrived,
-                       completed: completed,
-                     );
-                     final active = _ActiveProcessCard(
-                       process: current,
-                       result: lastResult,
-                       onSimulation: onSimulation,
-                     );
-
-                     if (!wide) {
-                       return Column(
-                         children: [
-                           distribution,
-                           const SizedBox(height: 12),
-                           active,
-                         ],
-                       );
-                     }
-
-                     return Row(
-                       crossAxisAlignment: CrossAxisAlignment.start,
-                       children: [
-                         Expanded(flex: 3, child: distribution),
-                         const SizedBox(width: 12),
-                         Expanded(flex: 2, child: active),
-                       ],
-                     );
-                   },
-                 ),
-                const SizedBox(height: 24),
-                GlassCard(
-                  padding: const EdgeInsets.all(20),
-                  child: LayoutBuilder(
+                if (processes.isEmpty)
+                  _EmptyWorkloadCard(
+                    onCreate: onAddProcess ?? onViewProcesses,
+                    onViewProcesses: onViewProcesses,
+                  )
+                else ...[
+                  LayoutBuilder(
                     builder: (context, constraints) {
-                      final compact = constraints.maxWidth < 650;
-                      final copy = Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Ready to compare scheduling algorithms?',
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                ),
-                          ),
-                          const SizedBox(height: 5),
-                          Text(
-                            'Run any of eight scheduling algorithms using your current process list.',
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                                ),
-                          ),
-                        ],
+                      final wide = constraints.maxWidth >= 850;
+                      final distribution = _DistributionCard(
+                        processes: processes,
+                        running: running,
+                        ready: ready,
+                        notArrived: notArrived,
+                        completed: completed,
+                      );
+                      final active = _ActiveProcessCard(
+                        process: current,
+                        result: lastResult,
+                        onSimulation: onSimulation,
                       );
 
-                      if (compact) {
+                      if (!wide) {
                         return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            copy,
-                            const SizedBox(height: 18),
-                            GradientButton(
-                              text: 'Run Simulation',
-                              icon: Icons.play_arrow_rounded,
-                              onPressed: processes.isEmpty ? null : onSimulation,
-                            ),
-                            const SizedBox(height: 10),
-                            OutlinedButton.icon(
-                              onPressed: onViewProcesses,
-                              icon: const Icon(Icons.view_list_rounded),
-                              label: const Text('View Processes'),
-                            ),
+                            distribution,
+                            const SizedBox(height: 14),
+                            active,
                           ],
                         );
                       }
 
                       return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(child: copy),
-                          const SizedBox(width: 22),
-                          SizedBox(
-                            width: 190,
-                            child: OutlinedButton.icon(
-                              onPressed: onViewProcesses,
-                              icon: const Icon(Icons.view_list_rounded),
-                              label: const Text('View Processes'),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          SizedBox(
-                            width: 190,
-                            child: GradientButton(
-                              text: 'Run Simulation',
-                              icon: Icons.play_arrow_rounded,
-                              onPressed: processes.isEmpty ? null : onSimulation,
-                            ),
-                          ),
+                          Expanded(flex: 3, child: distribution),
+                          const SizedBox(width: 14),
+                          Expanded(flex: 2, child: active),
                         ],
                       );
                     },
                   ),
-                ),
+                  const SizedBox(height: 24),
+                  GlassCard(
+                    padding: const EdgeInsets.all(22),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final compact = constraints.maxWidth < 650;
+                        final copy = Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Ready to compare scheduling algorithms?',
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.w800),
+                            ),
+                            const SizedBox(height: 5),
+                            Text(
+                              'Run any of eight scheduling algorithms using your current process list.',
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                            ),
+                          ],
+                        );
+
+                        if (compact) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              copy,
+                              const SizedBox(height: 18),
+                              GradientButton(
+                                text: 'Open simulation',
+                                icon: Icons.play_arrow_rounded,
+                                onPressed: onSimulation,
+                              ),
+                              const SizedBox(height: 10),
+                              OutlinedButton.icon(
+                                onPressed: onViewProcesses,
+                                icon: const Icon(Icons.view_list_rounded),
+                                label: const Text('View processes'),
+                              ),
+                            ],
+                          );
+                        }
+
+                        return Row(
+                          children: [
+                            Expanded(child: copy),
+                            const SizedBox(width: 22),
+                            SizedBox(
+                              width: 190,
+                              child: OutlinedButton.icon(
+                                onPressed: onViewProcesses,
+                                icon: const Icon(Icons.view_list_rounded),
+                                label: const Text('View processes'),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            SizedBox(
+                              width: 190,
+                              child: GradientButton(
+                                text: 'Open simulation',
+                                icon: Icons.play_arrow_rounded,
+                                onPressed: onSimulation,
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -239,6 +267,298 @@ class HomeScreen extends StatelessWidget {
 
   int _count(ProcessStatus status) =>
       processes.where((p) => p.status == status).length;
+}
+
+/// A persistent entry point, not a blocking onboarding wizard. The user can
+/// choose monitoring or simulation independently on every visit.
+class _GettingStarted extends StatelessWidget {
+  final bool empty;
+  final VoidCallback? onAddProcess;
+  final VoidCallback? onOpenMonitor;
+  final VoidCallback? onOpenWorkloads;
+  final VoidCallback onViewProcesses;
+
+  const _GettingStarted({
+    required this.empty,
+    required this.onAddProcess,
+    required this.onOpenMonitor,
+    required this.onOpenWorkloads,
+    required this.onViewProcesses,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final simulation = _StartCard(
+      icon: Icons.account_tree_outlined,
+      title: 'Scheduling simulator',
+      description:
+          'Create your own hypothetical workload, set arrival and burst '
+          'times, then compare eight CPU scheduling algorithms.',
+      buttonLabel: empty ? 'Get started' : 'Manage processes',
+      buttonKey: const ValueKey('overview-create-process'),
+      onPressed: empty ? onAddProcess : onViewProcesses,
+      extra: onOpenWorkloads == null
+          ? null
+          : OutlinedButton.icon(
+              onPressed: onOpenWorkloads,
+              icon: const Icon(Icons.folder_open_outlined),
+              label: const Text('Open saved workloads'),
+            ),
+    );
+    final monitor = _StartCard(
+      icon: Icons.monitor_heart_outlined,
+      title: 'Windows system monitor',
+      description:
+          'Run and pair the Windows agent to view actual CPU, RAM, disk '
+          'and network activity. Track applications in Task Monitor.',
+      buttonLabel: 'Open system monitor',
+      buttonKey: const ValueKey('overview-open-monitor'),
+      onPressed: onOpenMonitor,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          empty ? 'Choose where to begin' : 'Your workspace',
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          'Build a scheduling workload or inspect live Windows activity. These modules work independently and can be connected when you import a monitored application.',
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            if (onOpenMonitor == null) return simulation;
+            if (constraints.maxWidth < 720) {
+              return Column(
+                children: [simulation, const SizedBox(height: 12), monitor],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: simulation),
+                const SizedBox(width: 12),
+                Expanded(child: monitor),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _StartCard extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String description;
+  final String buttonLabel;
+  final Key buttonKey;
+  final VoidCallback? onPressed;
+  final Widget? extra;
+
+  const _StartCard({
+    required this.icon,
+    required this.title,
+    required this.description,
+    required this.buttonLabel,
+    required this.buttonKey,
+    required this.onPressed,
+    this.extra,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isMonitor = icon == Icons.monitor_heart_outlined;
+    final accent = isMonitor ? AppTheme.secondary : AppTheme.primary;
+    return GlassCard(
+      padding: const EdgeInsets.all(21),
+      radius: 22,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.13),
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(color: accent.withValues(alpha: 0.22)),
+                ),
+                child: Icon(icon, color: accent, size: 25),
+              ),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(30),
+                ),
+                child: Text(
+                  isMonitor ? 'LIVE TELEMETRY' : 'CPU SCHEDULING',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: accent,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.7,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Text(
+            title,
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w900,
+              letterSpacing: -0.35,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            description,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 20),
+          GradientButton(
+            key: buttonKey,
+            text: buttonLabel,
+            icon: isMonitor
+                ? Icons.monitor_heart_outlined
+                : Icons.add_rounded,
+            onPressed: onPressed,
+          ),
+          if (extra != null) ...[
+            const SizedBox(height: 10),
+            extra!,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyWorkloadCard extends StatelessWidget {
+  final VoidCallback onCreate;
+  final VoidCallback onViewProcesses;
+
+  const _EmptyWorkloadCard({
+    required this.onCreate,
+    required this.onViewProcesses,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return GlassCard(
+      padding: const EdgeInsets.all(26),
+      radius: 22,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 820;
+          final illustration = Container(
+            width: 76,
+            height: 76,
+            decoration: BoxDecoration(
+              gradient: AppTheme.brandGradient,
+              borderRadius: BorderRadius.circular(23),
+              boxShadow: [
+                BoxShadow(
+                  color: AppTheme.primary.withValues(alpha: 0.22),
+                  blurRadius: 24,
+                  offset: const Offset(0, 9),
+                ),
+              ],
+            ),
+            child: const Icon(
+              Icons.account_tree_rounded,
+              color: Colors.white,
+              size: 37,
+            ),
+          );
+          final copy = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Your scheduling queue is empty',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -0.4,
+                ),
+              ),
+              const SizedBox(height: 7),
+              Text(
+                'Add a few hypothetical processes to explore FCFS, SJF, '
+                'Round Robin and the other scheduling algorithms. You can '
+                'also import an application from Task Monitor.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  height: 1.5,
+                ),
+              ),
+            ],
+          );
+          final actions = Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              SizedBox(
+                width: 190,
+                child: GradientButton(
+                  text: 'Create first process',
+                  icon: Icons.add_rounded,
+                  onPressed: onCreate,
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: onViewProcesses,
+                icon: const Icon(Icons.view_list_rounded),
+                label: const Text('Open process list'),
+              ),
+            ],
+          );
+          if (compact) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                illustration,
+                const SizedBox(height: 18),
+                copy,
+                const SizedBox(height: 20),
+                actions,
+              ],
+            );
+          }
+          return Row(
+            children: [
+              illustration,
+              const SizedBox(width: 22),
+              Expanded(child: copy),
+              const SizedBox(width: 20),
+              actions,
+            ],
+          );
+        },
+      ),
+    );
+  }
 }
 
 class _SectionHeader extends StatelessWidget {
@@ -254,16 +574,14 @@ class _SectionHeader extends StatelessWidget {
       children: [
         Text(
           title,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 3),
         Text(
           subtitle,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
       ],
     );
@@ -378,16 +696,15 @@ class _DistributionCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   'Process distribution',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w800),
                 ),
               ),
               Text(
                 '${processes.length} total',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),
@@ -474,10 +791,7 @@ class _StateRow extends StatelessWidget {
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
             ),
-            Text(
-              '$value',
-              style: const TextStyle(fontWeight: FontWeight.w800),
-            ),
+            Text('$value', style: const TextStyle(fontWeight: FontWeight.w800)),
           ],
         ),
         const SizedBox(height: 7),
@@ -529,14 +843,13 @@ class _ActiveProcessCard extends StatelessWidget {
               color: AppTheme.success.withValues(alpha: 0.10),
               borderRadius: BorderRadius.circular(14),
             ),
-            child: const Icon(
-              Icons.memory_rounded,
-              color: AppTheme.success,
-            ),
+            child: const Icon(Icons.memory_rounded, color: AppTheme.success),
           ),
           const SizedBox(height: 14),
           Text(
-            process == null ? 'No active process' : '${process!.id} · ${process!.name}',
+            process == null
+                ? 'No active process'
+                : '${process!.id} · ${process!.name}',
             style: theme.textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.w800,
             ),

@@ -5,7 +5,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../screens/app_shell.dart';
 import 'auth_screen.dart';
+import 'monitoring.dart';
 import 'workspace.dart';
+import 'workload_library.dart';
 
 /// The cloud workspace is only opened after authentication. Recovery sessions
 /// are routed to password reset instead of the dashboard.
@@ -86,6 +88,8 @@ class _CloudGateState extends State<CloudGate> {
       themeMode: widget.themeMode,
       onToggleTheme: widget.onToggleTheme,
       workspaceRepository: WorkspaceRepository(widget.client),
+      libraryRepository: WorkloadLibraryRepository(widget.client),
+      monitoringRepository: MonitoringRepository(widget.client, user.id),
       accountEmail: user.email ?? 'Signed in',
       accountName: name is String && name.trim().isNotEmpty ? name : null,
       onSignOut: () => widget.client.auth.signOut(),

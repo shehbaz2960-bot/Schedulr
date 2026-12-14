@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../cloud/workspace.dart';
+import '../cloud/workload_library.dart';
+import 'workload_library_dialog.dart';
+import '../cloud/monitoring.dart';
 import '../data/mock_data.dart';
 import '../data/scheduler.dart';
 import '../data/simulation_snapshot.dart';
@@ -9,6 +12,7 @@ import '../theme/app_theme.dart';
 import 'add_process_screen.dart';
 import 'comparison_screen.dart';
 import 'home_screen.dart';
+import 'monitor_screen.dart';
 import 'processes_screen.dart';
 import 'simulate_screen.dart';
 
@@ -16,6 +20,8 @@ class AppShell extends StatefulWidget {
   final ThemeMode themeMode;
   final VoidCallback onToggleTheme;
   final WorkspaceRepository? workspaceRepository;
+  final MonitoringRepository? monitoringRepository;
+  final WorkloadLibraryRepository? libraryRepository;
   final String? accountEmail;
   final String? accountName;
   final Future<void> Function()? onSignOut;
@@ -25,6 +31,8 @@ class AppShell extends StatefulWidget {
     required this.themeMode,
     required this.onToggleTheme,
     this.workspaceRepository,
+    this.monitoringRepository,
+    this.libraryRepository,
     this.accountEmail,
     this.accountName,
     this.onSignOut,
@@ -64,7 +72,8 @@ class _AppShellState extends State<AppShell> {
     setState(() => selectedIndex = index);
   }
 
-  void _selectNavigation(int index) => _selectPage(index == 3 ? 4 : index);
+  void _selectNavigation(int index) =>
+      _selectPage(index >= 3 ? index + 1 : index);
 
   // Process labels are scenario-local and follow insertion order.
   void _renumberProcesses() {
@@ -153,19 +162,6 @@ class _AppShellState extends State<AppShell> {
 
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text('$id deleted')));
-    _autoSave();
-  }
-
-  void _loadSampleWorkload() {
-    if (!_canEdit || processes.isNotEmpty) return;
-    setState(() {
-      processes = List<ProcessModel>.of(MockData.processes);
-      lastSimulationResult = null;
-      simulationTime = 0;
-      processRevision++;
-      _cloudDirty = true;
-      selectedIndex = 1;
-    });
     _autoSave();
   }
 
@@ -330,67 +326,179 @@ class _AppShellState extends State<AppShell> {
     if (signOut == true && mounted) await _signOut();
   }
 
-  Widget _cloudToolbar() => Material(
-    color: Theme.of(context).colorScheme.surfaceContainerLow,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+  Future<void> _openLibrary({required bool history}) async {
+    if (!_canEdit || widget.libraryRepository == null) return;
+    final inputs = await showDialog<List<ProcessModel>>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => WorkloadLibraryDialog(
+        repository: widget.libraryRepository!,
+        current: List.of(processes),
+        history: history,
+      ),
+    );
+    if (!mounted || inputs == null || !_canEdit) return;
+    setState(() {
+      processes = inputs;
+      processRevision++;
+      lastSimulationResult = null;
+      simulationTime = 0;
+      _cloudDirty = true;
+      selectedIndex = 1;
+    });
+    _autoSave();
+  }
+
+  Widget _cloudToolbar() {
+    final theme = Theme.of(context);
+    final status = _cloudBusy
+        ? 'Cloud · Syncing'
+        : !_cloudLoaded
+        ? 'Cloud · Not loaded'
+        : _cloudDirty
+        ? 'Cloud · Unsaved changes'
+        : 'Cloud · Up to date';
+    final statusColor = _cloudBusy
+        ? AppTheme.info
+        : !_cloudLoaded || _cloudDirty
+        ? AppTheme.warning
+        : AppTheme.success;
+
+    final actions = Wrap(
+      spacing: 4,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        TextButton.icon(
+          onPressed: _cloudBusy || !_cloudLoaded || !_cloudDirty
+              ? null
+              : () => _saveCloud(),
+          icon: const Icon(Icons.cloud_upload_outlined, size: 18),
+          label: const Text('Save'),
+        ),
+        TextButton.icon(
+          onPressed: _cloudBusy ? null : () => _loadCloud(),
+          icon: const Icon(Icons.refresh_rounded, size: 18),
+          label: const Text('Reload'),
+        ),
+        if (widget.libraryRepository != null) ...[
+          TextButton.icon(
+            onPressed: _canEdit ? () => _openLibrary(history: false) : null,
+            icon: const Icon(Icons.folder_open_outlined, size: 18),
+            label: const Text('Workloads'),
+          ),
+          TextButton.icon(
+            onPressed: _canEdit ? () => _openLibrary(history: true) : null,
+            icon: const Icon(Icons.history_rounded, size: 18),
+            label: const Text('History'),
+          ),
+        ],
+        TextButton.icon(
+          onPressed: _cloudBusy ? null : _showAccount,
+          icon: const Icon(Icons.account_circle_outlined, size: 18),
+          label: const Text('Account'),
+        ),
+        OutlinedButton.icon(
+          onPressed: _cloudBusy ? null : _signOut,
+          icon: const Icon(Icons.logout_rounded, size: 17),
+          label: const Text('Logout'),
+        ),
+      ],
+    );
+
+    final statusBadge = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: BoxDecoration(
+        color: statusColor.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: statusColor.withValues(alpha: 0.25)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: statusColor,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: statusColor.withValues(alpha: 0.35),
+                  blurRadius: 7,
+                  spreadRadius: 1,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 9),
+          Text(
+            status,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: statusColor,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(
+              alpha: theme.brightness == Brightness.dark ? 0.14 : 0.035,
+            ),
+            blurRadius: 18,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 2,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                _cloudBusy
-                    ? 'Cloud · Syncing…'
-                    : !_cloudLoaded
-                    ? 'Cloud · Not loaded'
-                    : _cloudDirty
-                    ? 'Cloud · Unsaved changes'
-                    : 'Cloud · Up to date',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              TextButton.icon(
-                onPressed: _cloudBusy || !_cloudLoaded || !_cloudDirty
-                    ? null
-                    : () => _saveCloud(),
-                icon: const Icon(Icons.cloud_upload_outlined),
-                label: const Text('Save'),
-              ),
-              TextButton.icon(
-                onPressed: _cloudBusy ? null : () => _loadCloud(),
-                icon: const Icon(Icons.cloud_download_outlined),
-                label: const Text('Reload'),
-              ),
-              if (_cloudLoaded && processes.isEmpty)
-                TextButton.icon(
-                  onPressed: _cloudBusy ? null : _loadSampleWorkload,
-                  icon: const Icon(Icons.science_outlined),
-                  label: const Text('Load Sample Workload'),
-                ),
-              TextButton.icon(
-                onPressed: _cloudBusy ? null : _showAccount,
-                icon: const Icon(Icons.account_circle_outlined),
-                label: const Text('Account'),
-              ),
-              TextButton(
-                onPressed: _cloudBusy ? null : _signOut,
-                child: const Text('Logout'),
-              ),
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth >= 1120) {
+                return Row(
+                  children: [
+                    statusBadge,
+                    const Spacer(),
+                    actions,
+                  ],
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  statusBadge,
+                  const SizedBox(height: 8),
+                  actions,
+                ],
+              );
+            },
           ),
-          if (_cloudError != null)
+          if (_cloudError != null) ...[
+            const SizedBox(height: 7),
             Text(
               _cloudError!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+              style: TextStyle(
+                color: theme.colorScheme.error,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
             ),
+          ],
         ],
       ),
-    ),
-  );
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -405,6 +513,16 @@ class _AppShellState extends State<AppShell> {
         simulationTime: snapshot.time,
         lastResult: lastSimulationResult,
         onViewProcesses: () => _selectPage(1),
+        onAddProcess: widget.workspaceRepository == null || !_canEdit
+            ? null
+            : () => _selectPage(3),
+        onOpenMonitor: widget.monitoringRepository == null
+            ? null
+            : () => _selectPage(5),
+        onOpenWorkloads: widget.libraryRepository == null || !_canEdit
+            ? null
+            : () => _openLibrary(history: false),
+        showGettingStarted: widget.workspaceRepository != null,
         onSimulation: () => _selectPage(2),
         onToggleTheme: widget.onToggleTheme,
         isDark: _isDark,
@@ -423,6 +541,15 @@ class _AppShellState extends State<AppShell> {
         isActive: selectedIndex == 2,
         processes: processes,
         onResultChanged: _storeSimulationResult,
+        onSaveResult: widget.libraryRepository == null
+            ? null
+            : (algorithm, quantum, result) =>
+                  widget.libraryRepository!.saveSimulation(
+                    List.of(processes),
+                    algorithm,
+                    quantum,
+                    result,
+                  ),
         snapshot: snapshot,
         result: lastSimulationResult,
         onTimeChanged: _setSimulationTime,
@@ -441,6 +568,34 @@ class _AppShellState extends State<AppShell> {
         onToggleTheme: widget.onToggleTheme,
         isDark: _isDark,
       ),
+      if (widget.monitoringRepository != null)
+        selectedIndex == 5
+            ? MonitorScreen(
+                repository: widget.monitoringRepository!,
+                onImport: _canEdit
+                    ? (process) {
+                        if (processes.length >= Scheduler.maxProcesses ||
+                            processes.fold<int>(
+                                  process.burstTime,
+                                  (sum, p) => sum + p.burstTime,
+                                ) >
+                                Scheduler.maxTotalBurst) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Workload limit reached. Remove a process or reduce burst times first.',
+                              ),
+                            ),
+                          );
+                          return;
+                        }
+                        _addProcess(process);
+                      }
+                    : null,
+                onToggleTheme: widget.onToggleTheme,
+                isDark: _isDark,
+              )
+            : const SizedBox.shrink(),
     ];
 
     return LayoutBuilder(
@@ -448,8 +603,8 @@ class _AppShellState extends State<AppShell> {
         final useRail = constraints.maxWidth >= 980;
         final navIndex = selectedIndex == 3
             ? 1
-            : selectedIndex == 4
-            ? 3
+            : selectedIndex >= 4
+            ? selectedIndex - 1
             : selectedIndex;
 
         final extended = constraints.maxWidth >= 1260;
@@ -458,28 +613,43 @@ class _AppShellState extends State<AppShell> {
             if (useRail)
               NavigationRail(
                 extended: extended,
-                minExtendedWidth: 210,
+                useIndicator: true,
+                minExtendedWidth: 238,
                 selectedIndex: navIndex,
                 onDestinationSelected: _selectNavigation,
                 groupAlignment: -0.72,
                 leading: Padding(
-                  padding: const EdgeInsets.only(top: 18, bottom: 20),
+                  padding: const EdgeInsets.only(top: 20, bottom: 26),
                   child: extended
-                      ? const SizedBox(
-                          width: 170,
-                          child: Row(
+                      ? SizedBox(
+                          width: 202,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _BrandMark(),
-                              SizedBox(width: 10),
-                              Flexible(
-                                child: Text(
-                                  'Schedulr',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w800,
+                              const Row(
+                                children: [
+                                  _BrandMark(),
+                                  SizedBox(width: 11),
+                                  Text(
+                                    'Schedulr',
+                                    style: TextStyle(
+                                      fontSize: 19,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: -0.5,
+                                    ),
                                   ),
+                                ],
+                              ),
+                              const SizedBox(height: 24),
+                              Text(
+                                'WORKSPACE',
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1.5,
                                 ),
                               ),
                             ],
@@ -487,27 +657,32 @@ class _AppShellState extends State<AppShell> {
                         )
                       : const _BrandMark(),
                 ),
-                destinations: const [
-                  NavigationRailDestination(
+                destinations: [
+                  const NavigationRailDestination(
                     icon: Icon(Icons.grid_view_rounded),
                     selectedIcon: Icon(Icons.grid_view_rounded),
                     label: Text('Dashboard'),
                   ),
-                  NavigationRailDestination(
+                  const NavigationRailDestination(
                     icon: Icon(Icons.view_list_outlined),
                     selectedIcon: Icon(Icons.view_list_rounded),
                     label: Text('Processes'),
                   ),
-                  NavigationRailDestination(
+                  const NavigationRailDestination(
                     icon: Icon(Icons.play_circle_outline_rounded),
                     selectedIcon: Icon(Icons.play_circle_fill_rounded),
                     label: Text('Simulation'),
                   ),
-                  NavigationRailDestination(
+                  const NavigationRailDestination(
                     icon: Icon(Icons.analytics_outlined),
                     selectedIcon: Icon(Icons.analytics_rounded),
                     label: Text('Compare'),
                   ),
+                  if (widget.monitoringRepository != null)
+                    const NavigationRailDestination(
+                      icon: Icon(Icons.monitor_heart_outlined),
+                      label: Text('Monitor'),
+                    ),
                 ],
               ),
             if (useRail)
@@ -551,27 +726,32 @@ class _AppShellState extends State<AppShell> {
               : NavigationBar(
                   selectedIndex: navIndex,
                   onDestinationSelected: _cloudBusy ? null : _selectNavigation,
-                  destinations: const [
-                    NavigationDestination(
+                  destinations: [
+                    const NavigationDestination(
                       icon: Icon(Icons.grid_view_outlined),
                       selectedIcon: Icon(Icons.grid_view_rounded),
                       label: 'Home',
                     ),
-                    NavigationDestination(
+                    const NavigationDestination(
                       icon: Icon(Icons.view_list_outlined),
                       selectedIcon: Icon(Icons.view_list_rounded),
                       label: 'Processes',
                     ),
-                    NavigationDestination(
+                    const NavigationDestination(
                       icon: Icon(Icons.play_circle_outline_rounded),
                       selectedIcon: Icon(Icons.play_circle_fill_rounded),
                       label: 'Simulate',
                     ),
-                    NavigationDestination(
+                    const NavigationDestination(
                       icon: Icon(Icons.analytics_outlined),
                       selectedIcon: Icon(Icons.analytics_rounded),
                       label: 'Compare',
                     ),
+                    if (widget.monitoringRepository != null)
+                      const NavigationDestination(
+                        icon: Icon(Icons.monitor_heart_outlined),
+                        label: 'Monitor',
+                      ),
                   ],
                 ),
         );
@@ -589,12 +769,8 @@ class _BrandMark extends StatelessWidget {
       width: 42,
       height: 42,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppTheme.primary, AppTheme.secondary],
-        ),
-        borderRadius: BorderRadius.circular(13),
+        gradient: AppTheme.brandGradient,
+        borderRadius: BorderRadius.circular(15),
       ),
       child: const Icon(Icons.memory_rounded, color: Colors.white, size: 22),
     );

@@ -36,12 +36,15 @@ List<String> readyQueue(
       SchedulingAlgorithm.sjf => a.burstTime.compareTo(b.burstTime),
       SchedulingAlgorithm.priority || SchedulingAlgorithm.preemptivePriority =>
         a.priority.compareTo(b.priority),
-      SchedulingAlgorithm.srtf =>
-        (a.remainingTime ?? a.burstTime).compareTo(b.remainingTime ?? b.burstTime),
-      SchedulingAlgorithm.multilevelQueue || SchedulingAlgorithm.multilevelFeedbackQueue => 0,
+      SchedulingAlgorithm.srtf => (a.remainingTime ?? a.burstTime).compareTo(
+        b.remainingTime ?? b.burstTime,
+      ),
+      SchedulingAlgorithm.multilevelQueue ||
+      SchedulingAlgorithm.multilevelFeedbackQueue => 0,
       SchedulingAlgorithm.roundRobin =>
-        (nextDispatch[a.id] ?? result.totalTime)
-            .compareTo(nextDispatch[b.id] ?? result.totalTime),
+        (nextDispatch[a.id] ?? result.totalTime).compareTo(
+          nextDispatch[b.id] ?? result.totalTime,
+        ),
     };
     if (comparison != 0) return comparison;
     final arrival = a.arrivalTime.compareTo(b.arrivalTime);

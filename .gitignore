@@ -62,3 +62,32 @@ app.*.map.json
 
 # Local Supabase configuration
 /supabase.config.json
+
+# Local configuration and credentials
+supabase.config.json
+.env
+.env.*
+!.env.example
+test_smtp.py
+*.pem
+*.key
+*.jks
+*.keystore
+key.properties
+
+# Python and Windows build artifacts
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+monitor_agent/build/
+monitor_agent/dist/
+monitor_agent/release/
+monitor_agent/installer/staging/
+
+# Distribution files
+*.exe
+*.apk
+*.aab
+*.sha1
+*.zip

@@ -1,0 +1,7 @@
+# Task monitor (Windows only)
+
+Apply migration `supabase/migrations/004_task_monitor.sql` after 003, then run the whole rollback-only test `supabase/tests/05_task_monitor.sql`. Restart the existing paired agent with `run --share-process-list`. No re-pair needed. Use `run` without the flag to resume system-only telemetry; the next accepted snapshot replaces the expanded list.
+
+The flag opts in to sharing executable names, PID and process creation time, normalized CPU percentage, working-set RAM and available read/write I/O counters. It does not collect full paths, command lines or file contents. Only use on an authorized PC. Catalog capped at 1,024 accessible process entries and 8,192 PIDs; missing or protected entries may not be observable. A task follows one process instance, not every subprocess or future launch. The latest snapshot is owner-readable and replaced, not appended. Task metadata is persisted (up to 30 per account); five-minute graphs are session-only. Stop monitoring is not process termination. Completion is manual, and I/O is not per-file download progress or per-process network traffic. Process sharing increases bandwidth; enable only when needed.
+
+Open System Monitor > Task Monitor > Add Task. Select an executable/PID, label the task and choose its type. Expand Performance trends for CPU/RAM samples. Import into simulator requires explicit hypothetical arrival, burst, priority. No remote commands are supported.

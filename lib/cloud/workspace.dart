@@ -47,11 +47,17 @@ class WorkspaceRepository {
     return CloudWorkspace.fromJson(Map<String, dynamic>.from(response as Map));
   }
 
-  Future<CloudWorkspace> save(List<ProcessModel> processes, int? revision) async {
-    final response = await client.rpc('save_workspace', params: {
-      'p_processes': CloudWorkspace.encode(processes),
-      'p_expected_revision': revision,
-    });
+  Future<CloudWorkspace> save(
+    List<ProcessModel> processes,
+    int? revision,
+  ) async {
+    final response = await client.rpc(
+      'save_workspace',
+      params: {
+        'p_processes': CloudWorkspace.encode(processes),
+        'p_expected_revision': revision,
+      },
+    );
     return CloudWorkspace.fromJson(Map<String, dynamic>.from(response as Map));
   }
 }

@@ -1,0 +1,46 @@
+SCHEDULR REDESIGNED SOURCE — SETUP
+
+This archive contains the refreshed Flutter application source and the updated
+Schedulr Windows Agent GUI. It intentionally does NOT include private/local
+configuration, Python virtual environments, generated build files, or Supabase
+credentials.
+
+SAFE UPDATE WORKFLOW
+
+1. Keep your current Schedulr repository unchanged as a backup.
+2. Extract this archive into a NEW folder, for example:
+      C:\Projects\Schedulr-Redesigned
+3. Copy your existing local supabase.config.json from the old repository root
+   into the new project root. Do not upload or share this file.
+4. Open PowerShell in the new project root and run:
+      flutter pub get
+      flutter analyze
+      flutter test
+5. If analysis and tests pass, launch the cloud-connected app:
+      flutter run -d chrome --dart-define-from-file=supabase.config.json
+
+WINDOWS AGENT GUI
+
+The archive does not include a Python virtual environment. Either copy the
+existing monitor_agent\.venv folder from your working repository into the new
+project's monitor_agent folder, or create a fresh one from the new project root:
+
+      py -m venv monitor_agent\.venv
+      .\monitor_agent\.venv\Scripts\python.exe -m pip install -r .\monitor_agent\requirements.txt
+      .\monitor_agent\.venv\Scripts\python.exe .\monitor_agent\gui_agent.py
+
+The GUI uses the same existing pairing and monitoring implementation. It now
+shows CPU, memory, disk, network, top process activity, and a clearer cloud
+activity log.
+
+IMPORTANT
+
+- Do not delete your original working project until the redesigned version
+  passes Flutter analysis, Flutter tests, live pairing, and telemetry checks.
+- The archive does not contain supabase.config.json. Copy your own local file.
+- Only use a Supabase publishable key in the client/agent config. Never use a
+  service-role key or secret key.
+- The Python GUI source passed syntax compilation in the preparation
+  environment. Flutter/Dart analysis and Windows runtime testing still need to
+  be run on your machine because the Flutter SDK and Windows desktop runtime
+  are not available in this preparation environment.

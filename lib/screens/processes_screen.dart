@@ -45,7 +45,8 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
     final query = _searchController.text.trim().toLowerCase();
 
     return widget.processes.where((process) {
-      final matchesQuery = query.isEmpty ||
+      final matchesQuery =
+          query.isEmpty ||
           process.id.toLowerCase().contains(query) ||
           process.name.toLowerCase().contains(query);
       final matchesStatus = _filter == null || process.status == _filter;
@@ -67,11 +68,14 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
                 constraints: const BoxConstraints(maxWidth: 1240),
                 child: TopBar(
                   title: 'Processes',
-                  subtitle: '${widget.processes.length} processes · time ${widget.simulationTime} ms',
+                  subtitle:
+                      '${widget.processes.length} processes · time ${widget.simulationTime} ms',
                   icon: Icons.view_list_rounded,
                   actions: [
                     IconButton.filledTonal(
-                      tooltip: widget.isDark ? 'Use light theme' : 'Use dark theme',
+                      tooltip: widget.isDark
+                          ? 'Use light theme'
+                          : 'Use dark theme',
                       onPressed: widget.onToggleTheme,
                       icon: Icon(
                         widget.isDark
@@ -103,7 +107,8 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
                         controller: _searchController,
                         filter: _filter,
                         onSearchChanged: (_) => setState(() {}),
-                        onFilterChanged: (value) => setState(() => _filter = value),
+                        onFilterChanged: (value) =>
+                            setState(() => _filter = value),
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -133,27 +138,33 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
                                     itemCount: visible.length,
                                     gridDelegate:
                                         const SliverGridDelegateWithFixedCrossAxisCount(
-                                      crossAxisCount: 2,
-                                      crossAxisSpacing: 12,
-                                      mainAxisSpacing: 12,
-                                      mainAxisExtent: 250,
-                                    ),
-                                    itemBuilder: (context, index) => _ProcessCard(
-                                      process: visible[index],
-                                      onEdit: () => _showEditDialog(visible[index]),
-                                      onDelete: () => _confirmDelete(visible[index]),
-                                    ),
+                                          crossAxisCount: 2,
+                                          crossAxisSpacing: 12,
+                                          mainAxisSpacing: 12,
+                                          mainAxisExtent: 250,
+                                        ),
+                                    itemBuilder: (context, index) =>
+                                        _ProcessCard(
+                                          process: visible[index],
+                                          onEdit: () =>
+                                              _showEditDialog(visible[index]),
+                                          onDelete: () =>
+                                              _confirmDelete(visible[index]),
+                                        ),
                                   );
                                 }
 
                                 return ListView.separated(
                                   padding: padding,
                                   itemCount: visible.length,
-                                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                                  separatorBuilder: (_, _) =>
+                                      const SizedBox(height: 12),
                                   itemBuilder: (context, index) => _ProcessCard(
                                     process: visible[index],
-                                    onEdit: () => _showEditDialog(visible[index]),
-                                    onDelete: () => _confirmDelete(visible[index]),
+                                    onEdit: () =>
+                                        _showEditDialog(visible[index]),
+                                    onDelete: () =>
+                                        _confirmDelete(visible[index]),
                                   ),
                                 );
                               },
@@ -247,7 +258,8 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
                       suffixText: 'ms',
                       prefixIcon: Icon(Icons.login_rounded),
                     ),
-                    validator: (value) => _numberValidator(value, allowZero: true),
+                    validator: (value) =>
+                        _numberValidator(value, allowZero: true),
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
@@ -258,7 +270,8 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
                       suffixText: 'ms',
                       prefixIcon: Icon(Icons.timer_outlined),
                     ),
-                    validator: (value) => _numberValidator(value, max: Scheduler.maxTotalBurst),
+                    validator: (value) =>
+                        _numberValidator(value, max: Scheduler.maxTotalBurst),
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
@@ -366,11 +379,7 @@ class _Toolbar extends StatelessWidget {
         if (compact) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              search,
-              const SizedBox(height: 10),
-              filters,
-            ],
+            children: [search, const SizedBox(height: 10), filters],
           );
         }
 
@@ -485,7 +494,10 @@ class _ProcessCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          Align(alignment: Alignment.centerLeft, child: StatusPill(status: process.statusText)),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: StatusPill(status: process.statusText),
+          ),
           const SizedBox(height: 12),
           Divider(height: 1, color: theme.dividerColor),
           const SizedBox(height: 15),
@@ -519,8 +531,12 @@ class _ProcessCard extends StatelessWidget {
             spacing: 18,
             runSpacing: 4,
             children: [
-              Text('Remaining: ${process.remainingTime ?? process.burstTime} ms'),
-              Text('Completed at: ${process.completionTime == null ? "—" : "${process.completionTime} ms"}'),
+              Text(
+                'Remaining: ${process.remainingTime ?? process.burstTime} ms',
+              ),
+              Text(
+                'Completed at: ${process.completionTime == null ? "—" : "${process.completionTime} ms"}',
+              ),
             ],
           ),
         ],
@@ -623,7 +639,9 @@ class _EmptyProcesses extends StatelessWidget {
             const SizedBox(height: 14),
             FilledButton.icon(
               onPressed: hasProcesses ? onClearFilters : onAdd,
-              icon: Icon(hasProcesses ? Icons.filter_alt_off : Icons.add_rounded),
+              icon: Icon(
+                hasProcesses ? Icons.filter_alt_off : Icons.add_rounded,
+              ),
               label: Text(hasProcesses ? 'Clear filters' : 'Add process'),
             ),
           ],

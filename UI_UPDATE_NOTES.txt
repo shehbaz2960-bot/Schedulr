@@ -1,20 +1,43 @@
-Schedulr UI overhaul
+Schedulr UI/UX refresh — December 2026
 
-Updated:
-- Responsive Material 3 light/dark themes
-- Theme toggle on all main screens
-- Desktop/tablet navigation rail and mobile bottom navigation
-- Dashboard statistic cards and real last-simulation CPU utilization
-- Process distribution visualization
-- Cleaner process cards with search, status filters, edit, and delete
-- Modern responsive Add Process form
-- Refined simulation controls, metrics, Gantt chart, idle/busy timeline, and table
-- Max-width content layout so the UI does not stretch excessively on large screens
+Design direction:
+- Dark-first visual system with a deep navy/charcoal canvas and violet/cyan brand accents.
+- Matching light theme remains available through the theme toggle.
+- Consistent typography, card surfaces, borders, controls, dialogs, chips, and navigation.
+- Responsive spacing and rounded component treatment for desktop, tablet, and mobile.
+
+Main application:
+- Dark mode is now the default on first launch; users can still switch to light mode.
+- Refined Material 3 theme tokens, typography hierarchy, form fields, buttons, cards, dialogs, navigation rail, and mobile navigation.
+- Updated shared TopBar, GlassCard, and GradientButton components so the visual refresh carries through the Dashboard, Processes, Add Process, Simulation, Compare, and Monitor screens.
+- Reworked cloud toolbar into a compact sync-status panel with clearer status colors and actions.
+- Refined desktop navigation branding and workspace label.
+- Improved dashboard entry cards to distinguish CPU scheduling from live Windows telemetry.
+- Added a clearer empty-workload state with a direct path to create a process or open the process list.
+- Kept sample workload optional and preserved the separation between real monitoring and simulated CPU scheduling.
+
+Windows Agent:
+- Reworked the Tkinter desktop window with a dark Schedulr visual style.
+- Added live CPU, memory, disk, and network summary cards.
+- Added a Top Process Activity table showing local top-CPU process readings.
+- Kept device pairing, consent, optional process sharing, upload interval, start/stop, Credential Manager storage, retry handling, and Supabase publishing flow.
+- Tightened the opt-in boundary: top CPU/memory process details are now empty arrays unless the user enables process sharing; system-level telemetry remains available. This keeps the database's expected JSON shape while avoiding process names/PIDs in system-only mode.
+- Activity log now highlights successful sync, warning, and error events.
 
 Preserved:
-- lib/data/scheduler.dart
-- lib/models/process_model.dart
-- lib/data/mock_data.dart
+- CPU scheduling algorithms and scheduling engine.
+- Process model and workload logic.
+- Supabase authentication, workspace persistence, and workload library.
+- Windows device pairing and telemetry upload implementation.
+- Task Monitor repository and import workflow.
+- Monitoring remains read-only; simulation does not alter the Windows scheduler.
 
-Note:
-- The updated project was structurally checked here, but Flutter/Dart SDK is not installed in this environment, so run `flutter analyze` and launch the app locally for final runtime verification.
+Verification:
+- Python GUI source passes Python syntax compilation.
+- Flutter/Dart SDK is not available in the editing environment, so Flutter analysis and runtime tests must be run locally after extraction.
+- Before replacing the current project, keep a backup. Then run:
+  1. flutter pub get
+  2. flutter analyze
+  3. flutter test
+  4. flutter run -d chrome --dart-define-from-file=supabase.config.json
+- Test the Windows Agent on Windows with the existing project configuration and paired device before using the EXE build script.

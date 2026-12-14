@@ -3,8 +3,14 @@ import 'dart:collection';
 import '../models/process_model.dart';
 
 enum SchedulingAlgorithm {
-  fcfs, sjf, priority, roundRobin, srtf, preemptivePriority,
-  multilevelQueue, multilevelFeedbackQueue,
+  fcfs,
+  sjf,
+  priority,
+  roundRobin,
+  srtf,
+  preemptivePriority,
+  multilevelQueue,
+  multilevelFeedbackQueue,
 }
 
 class GanttSegment {
@@ -125,8 +131,7 @@ class Scheduler {
       var next = 0;
 
       void admitArrivals() {
-        while (next < processes.length &&
-            processes[next].arrivalTime <= time) {
+        while (next < processes.length && processes[next].arrivalTime <= time) {
           ready.addLast(processes[next++]);
         }
       }
@@ -159,10 +164,13 @@ class Scheduler {
         for (final process in processes) process.id: process.burstTime,
       };
       while (completion.length < processes.length) {
-        final ready = processes.where((p) =>
-            p.arrivalTime <= time && remaining[p.id]! > 0).toList();
+        final ready = processes
+            .where((p) => p.arrivalTime <= time && remaining[p.id]! > 0)
+            .toList();
         if (ready.isEmpty) {
-          advanceIdle(processes.firstWhere((p) => remaining[p.id]! > 0).arrivalTime);
+          advanceIdle(
+            processes.firstWhere((p) => remaining[p.id]! > 0).arrivalTime,
+          );
           continue;
         }
         ready.sort((a, b) {
@@ -180,7 +188,10 @@ class Scheduler {
     } else if (algorithm == SchedulingAlgorithm.multilevelQueue ||
         algorithm == SchedulingAlgorithm.multilevelFeedbackQueue) {
       final feedback = algorithm == SchedulingAlgorithm.multilevelFeedbackQueue;
-      final queues = List.generate(feedback ? 3 : 2, (_) => Queue<ProcessModel>());
+      final queues = List.generate(
+        feedback ? 3 : 2,
+        (_) => Queue<ProcessModel>(),
+      );
       final remaining = <String, int>{
         for (final process in processes) process.id: process.burstTime,
       };
@@ -223,7 +234,11 @@ class Scheduler {
           continue;
         }
         final int? slice = feedback
-            ? (level == 0 ? 2 : level == 1 ? 4 : null)
+            ? (level == 0
+                  ? 2
+                  : level == 1
+                  ? 4
+                  : null)
             : (level == 0 ? quantum : null);
         if (slice != null && used[process.id]! >= slice) {
           queue.removeFirst();
@@ -297,19 +312,25 @@ class Scheduler {
     int quantum,
   ) {
     if ((algorithm == SchedulingAlgorithm.roundRobin ||
-        algorithm == SchedulingAlgorithm.multilevelQueue) && quantum < 1) {
+            algorithm == SchedulingAlgorithm.multilevelQueue) &&
+        quantum < 1) {
       throw ArgumentError('Round Robin quantum must be at least 1.');
     }
     if (input.length > maxProcesses) {
-      throw ArgumentError('Use at most $maxProcesses processes per simulation.');
+      throw ArgumentError(
+        'Use at most $maxProcesses processes per simulation.',
+      );
     }
     final ids = <String>{};
     var totalBurst = 0;
     for (final process in input) {
       final id = process.id;
-      if (id.trim().isEmpty || id != id.trim() ||
+      if (id.trim().isEmpty ||
+          id != id.trim() ||
           id.toUpperCase() == idleProcessId) {
-        throw ArgumentError('Process ID must be nonempty, trimmed and not IDLE.');
+        throw ArgumentError(
+          'Process ID must be nonempty, trimmed and not IDLE.',
+        );
       }
       if (!ids.add(id)) {
         throw ArgumentError('Duplicate process ID: $id.');
@@ -325,7 +346,9 @@ class Scheduler {
       }
       totalBurst += process.burstTime;
       if (totalBurst > maxTotalBurst) {
-        throw ArgumentError('Combined burst time must not exceed $maxTotalBurst ms.');
+        throw ArgumentError(
+          'Combined burst time must not exceed $maxTotalBurst ms.',
+        );
       }
     }
   }

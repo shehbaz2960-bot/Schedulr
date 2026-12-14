@@ -27,17 +27,19 @@ class StatusPill extends StatelessWidget {
             decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
           const SizedBox(width: 6),
-          Flexible(child: Text(
-            status,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: color,
-              fontSize: 10,
-              letterSpacing: 0.25,
-              fontWeight: FontWeight.w800,
+          Flexible(
+            child: Text(
+              status,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: color,
+                fontSize: 10,
+                letterSpacing: 0.25,
+                fontWeight: FontWeight.w800,
+              ),
             ),
-          )),
+          ),
         ],
       ),
     );

@@ -13,9 +13,15 @@ Color processTimelineColor(String id) {
     Color(0xFF6366F1),
     Color(0xFF22C55E),
   ];
-  final number = int.tryParse(RegExp(r'\d+').firstMatch(id)?.group(0) ?? '') ?? 1;
+  final number =
+      int.tryParse(RegExp(r'\d+').firstMatch(id)?.group(0) ?? '') ?? 1;
   if (number >= 1 && number <= colors.length) return colors[number - 1];
-  return HSLColor.fromAHSL(1, ((number * 137.508) % 360).toDouble(), 0.65, 0.48).toColor();
+  return HSLColor.fromAHSL(
+    1,
+    ((number * 137.508) % 360).toDouble(),
+    0.65,
+    0.48,
+  ).toColor();
 }
 
 /// Scrollable timeline with a constant scale: every simulated ms is 52 px.
@@ -50,12 +56,15 @@ class _InteractiveGanttState extends State<InteractiveGantt> {
   void _inspect(GanttSegment segment) {
     widget.onInspect();
     final idle = segment.processId == Scheduler.idleProcessId;
-    final elapsed = (widget.time - segment.start).clamp(0, segment.end - segment.start);
+    final elapsed = (widget.time - segment.start).clamp(
+      0,
+      segment.end - segment.start,
+    );
     final status = widget.time >= segment.end
         ? 'Completed'
         : widget.time < segment.start
-            ? 'Not started'
-            : 'Current interval';
+        ? 'Not started'
+        : 'Current interval';
     String? name;
     for (final metric in widget.result.metrics) {
       if (metric.process.id == segment.processId) {
@@ -66,7 +75,9 @@ class _InteractiveGanttState extends State<InteractiveGantt> {
     showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(idle ? 'CPU idle' : '${segment.processId} · ${name ?? 'Process'}'),
+        title: Text(
+          idle ? 'CPU idle' : '${segment.processId} · ${name ?? 'Process'}',
+        ),
         content: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -81,7 +92,12 @@ class _InteractiveGanttState extends State<InteractiveGantt> {
             ],
           ),
         ),
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close'))],
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
+        ],
       ),
     );
   }
@@ -98,7 +114,9 @@ class _InteractiveGanttState extends State<InteractiveGantt> {
     for (final segment in segments) {
       if (segment.start >= time) break;
       if (segment.processId != Scheduler.idleProcessId) {
-        busy += (time - segment.start).clamp(0, segment.end - segment.start).toInt();
+        busy += (time - segment.start)
+            .clamp(0, segment.end - segment.start)
+            .toInt();
       }
     }
     return GlassCard(
@@ -141,7 +159,8 @@ class _InteractiveGanttState extends State<InteractiveGantt> {
                   itemBuilder: (context, index) {
                     final segment = segments[index];
                     final duration = segment.end - segment.start;
-                    final fraction = (time - segment.start).clamp(0, duration) / duration;
+                    final fraction =
+                        (time - segment.start).clamp(0, duration) / duration;
                     final active = segment.start <= time && time < segment.end;
                     final color = segment.processId == Scheduler.idleProcessId
                         ? theme.colorScheme.onSurfaceVariant
@@ -150,7 +169,8 @@ class _InteractiveGanttState extends State<InteractiveGantt> {
                       key: ValueKey('gantt-segment-$index'),
                       width: duration * 52.0,
                       child: Tooltip(
-                        message: '${segment.processId}: ${segment.start}–${segment.end} ms',
+                        message:
+                            '${segment.processId}: ${segment.start}–${segment.end} ms',
                         child: Material(
                           color: Colors.transparent,
                           child: InkWell(
@@ -163,7 +183,9 @@ class _InteractiveGanttState extends State<InteractiveGantt> {
                                   decoration: BoxDecoration(
                                     color: color.withValues(alpha: 0.07),
                                     border: Border.all(
-                                      color: active ? theme.colorScheme.onSurface : color.withValues(alpha: 0.65),
+                                      color: active
+                                          ? theme.colorScheme.onSurface
+                                          : color.withValues(alpha: 0.65),
                                       width: active ? 2 : 1,
                                     ),
                                   ),
@@ -177,19 +199,26 @@ class _InteractiveGanttState extends State<InteractiveGantt> {
                                           heightFactor: 1,
                                           child: ColoredBox(
                                             key: ValueKey('gantt-fill-$index'),
-                                            color: color.withValues(alpha: 0.42),
+                                            color: color.withValues(
+                                              alpha: 0.42,
+                                            ),
                                           ),
                                         ),
                                       ),
                                       Align(
                                         alignment: Alignment.centerLeft,
                                         child: Padding(
-                                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 4,
+                                          ),
                                           child: FittedBox(
                                             fit: BoxFit.scaleDown,
                                             child: Text(
                                               segment.processId,
-                                              style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800),
+                                              style: theme.textTheme.labelLarge
+                                                  ?.copyWith(
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
                                             ),
                                           ),
                                         ),
@@ -202,17 +231,27 @@ class _InteractiveGanttState extends State<InteractiveGantt> {
                                   height: 20,
                                   child: Row(
                                     children: [
-                                      Expanded(child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        alignment: Alignment.centerLeft,
-                                        child: Text('${segment.start}', style: theme.textTheme.labelSmall),
-                                      )),
+                                      Expanded(
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          alignment: Alignment.centerLeft,
+                                          child: Text(
+                                            '${segment.start}',
+                                            style: theme.textTheme.labelSmall,
+                                          ),
+                                        ),
+                                      ),
                                       const SizedBox(width: 3),
-                                      Expanded(child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        alignment: Alignment.centerRight,
-                                        child: Text('${segment.end}', style: theme.textTheme.labelSmall),
-                                      )),
+                                      Expanded(
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          alignment: Alignment.centerRight,
+                                          child: Text(
+                                            '${segment.end}',
+                                            style: theme.textTheme.labelSmall,
+                                          ),
+                                        ),
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -223,10 +262,14 @@ class _InteractiveGanttState extends State<InteractiveGantt> {
                                     child: FittedBox(
                                       fit: BoxFit.scaleDown,
                                       alignment: Alignment.centerLeft,
-                                      child: Text('Active',
+                                      child: Text(
+                                        'Active',
                                         maxLines: 1,
                                         softWrap: false,
-                                        style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.bold),
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.bold,
+                                            ),
                                       ),
                                     ),
                                   ),
@@ -243,7 +286,10 @@ class _InteractiveGanttState extends State<InteractiveGantt> {
           const SizedBox(height: 8),
           Text('Elapsed CPU: $busy ms busy · ${time - busy} ms idle'),
           const SizedBox(height: 4),
-          Text('Filled = elapsed; outlined = planned; bold border = active interval. Scroll horizontally to inspect later blocks. Width is proportional to duration.', style: theme.textTheme.bodySmall),
+          Text(
+            'Filled = elapsed; outlined = planned; bold border = active interval. Scroll horizontally to inspect later blocks. Width is proportional to duration.',
+            style: theme.textTheme.bodySmall,
+          ),
         ],
       ),
     );

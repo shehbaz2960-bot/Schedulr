@@ -25,12 +25,8 @@ class GradientButton extends StatelessWidget {
         opacity: enabled ? 1 : 0.48,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-              colors: [AppTheme.primary, AppTheme.secondary],
-            ),
-            borderRadius: BorderRadius.circular(14),
+            gradient: AppTheme.brandGradient,
+            borderRadius: BorderRadius.circular(15),
             boxShadow: enabled
                 ? [
                     BoxShadow(
@@ -44,7 +40,7 @@ class GradientButton extends StatelessWidget {
           child: Material(
             color: Colors.transparent,
             child: InkWell(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(15),
               onTap: onPressed,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
